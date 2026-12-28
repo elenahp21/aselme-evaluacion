@@ -93,17 +93,20 @@
       align-items: center;
       gap: 1rem;
     }
-    .header-brand { display: flex; align-items: center; gap: 0.9rem; }
-    .header-logo-pill {
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 0.35rem 0.65rem;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    .header-brand { display: flex; align-items: center; gap: 1rem; }
+    .header-logo-wrap {
       display: flex;
       align-items: center;
       flex-shrink: 0;
+      padding-right: 0.9rem;
+      border-right: 1px solid rgba(255, 255, 255, 0.25);
     }
-    .header-logo-pill img { height: 28px; width: auto; display: block; }
+    .header-logo-wrap img {
+      height: 32px;
+      width: auto;
+      display: block;
+      filter: brightness(0) invert(1);
+    }
     .header h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
     .header-role { font-size: 0.82rem; opacity: 0.88; font-weight: 500; }
     .user-info { display: flex; align-items: center; gap: 0.85rem; }
@@ -152,53 +155,57 @@
     }
     .auth-hero {
       position: relative;
-      background: linear-gradient(155deg, #1e1b4b 0%, #4338ca 42%, #7c3aed 76%, #06b6d4 100%);
+      background:
+        radial-gradient(ellipse 110% 62% at 32% 14%, rgba(255, 255, 255, 0.96) 0%, rgba(243, 240, 255, 0.88) 34%, rgba(221, 214, 254, 0.42) 58%, rgba(124, 58, 237, 0) 82%),
+        linear-gradient(155deg, #4338ca 0%, #6d28d9 48%, #06b6d4 100%);
       color: #ffffff;
-      padding: 3rem 2.75rem;
+      padding: 3.25rem 2.75rem;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: center;
       overflow: hidden;
     }
     .auth-hero::before {
       content: '';
       position: absolute;
-      top: -80px;
-      right: -80px;
+      bottom: -95px;
+      right: -75px;
       width: 280px;
       height: 280px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(232, 121, 249, 0.42), transparent 70%);
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.42), transparent 70%);
       pointer-events: none;
     }
     .auth-hero::after {
       content: '';
       position: absolute;
-      bottom: -90px;
-      left: -60px;
-      width: 300px;
-      height: 300px;
+      bottom: -80px;
+      left: -70px;
+      width: 260px;
+      height: 260px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(34, 211, 238, 0.35), transparent 70%);
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.36), transparent 70%);
       pointer-events: none;
     }
     .auth-hero-content { position: relative; z-index: 2; }
-    .auth-logo-card {
+    .auth-logo-clean {
       display: inline-flex;
       align-items: center;
-      background: #ffffff;
-      padding: 0.7rem 1.25rem;
-      border-radius: 16px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
-      margin-bottom: 2rem;
+      margin-bottom: 2.25rem;
     }
-    .auth-logo-card img { max-width: 190px; height: auto; display: block; }
+    .auth-logo-clean img {
+      max-width: 215px;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 6px 18px rgba(49, 46, 129, 0.14));
+    }
     .auth-hero-badge {
       display: inline-block;
-      padding: 0.35rem 0.85rem;
+      padding: 0.35rem 0.9rem;
       border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(30, 27, 75, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      backdrop-filter: blur(6px);
       font-size: 0.78rem;
       font-weight: 700;
       letter-spacing: 0.04em;
@@ -206,48 +213,19 @@
       margin-bottom: 1rem;
     }
     .auth-hero h2 {
-      font-size: 2rem;
+      font-size: 2.05rem;
       font-weight: 800;
-      line-height: 1.2;
+      line-height: 1.18;
       letter-spacing: -0.02em;
-      margin-bottom: 0.9rem;
+      margin-bottom: 0.95rem;
+      text-shadow: 0 2px 14px rgba(30, 27, 75, 0.28);
     }
     .auth-hero p {
       font-size: 0.98rem;
-      opacity: 0.9;
-      line-height: 1.6;
-      margin-bottom: 1.75rem;
-    }
-    .auth-highlights {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      position: relative;
-      z-index: 2;
-    }
-    .auth-highlight-item {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      backdrop-filter: blur(8px);
-      padding: 0.65rem 0.95rem;
-      border-radius: 12px;
-      font-size: 0.88rem;
-      font-weight: 500;
-    }
-    .auth-highlight-dot {
-      width: 26px;
-      height: 26px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.22);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 0.8rem;
-      flex-shrink: 0;
+      opacity: 0.94;
+      line-height: 1.65;
+      margin-bottom: 0;
+      text-shadow: 0 1px 10px rgba(30, 27, 75, 0.22);
     }
     .auth-hero-wave {
       display: none;
@@ -297,11 +275,17 @@
     @media (max-width: 860px) {
       .auth-page { padding: 1rem; align-items: flex-start; }
       .auth-shell { grid-template-columns: 1fr; max-width: 460px; border-radius: 24px; margin: 0.75rem auto; }
-      .auth-hero { padding: 2rem 1.75rem 3.25rem; text-align: center; }
-      .auth-logo-card { margin: 0 auto 1.25rem; }
+      .auth-hero {
+        padding: 2.25rem 1.75rem 3.25rem;
+        text-align: center;
+        background:
+          radial-gradient(ellipse 95% 58% at 50% 16%, rgba(255, 255, 255, 0.96) 0%, rgba(243, 240, 255, 0.86) 36%, rgba(221, 214, 254, 0.35) 60%, rgba(124, 58, 237, 0) 84%),
+          linear-gradient(155deg, #4338ca 0%, #6d28d9 50%, #06b6d4 100%);
+      }
+      .auth-logo-clean { margin: 0 auto 1.35rem; justify-content: center; }
+      .auth-logo-clean img { max-width: 175px; }
       .auth-hero h2 { font-size: 1.4rem; margin-bottom: 0.5rem; }
       .auth-hero p { font-size: 0.88rem; margin-bottom: 0; }
-      .auth-highlights { display: none; }
       .auth-hero-wave { display: block; }
       .auth-form-pane { padding: 1.75rem 1.5rem 2rem; }
       .auth-form-title { font-size: 1.35rem; }
@@ -584,7 +568,7 @@
       .header { padding: 1rem 1rem 2.25rem; }
       .header-content { flex-wrap: wrap; }
       .header h1 { font-size: 1rem; }
-      .header-logo-pill img { height: 22px; }
+      .header-logo-wrap img { height: 24px; }
       .user-info { width: 100%; justify-content: space-between; }
       .btn { width: 100%; justify-content: center; }
       .btn-logout { width: auto; }
@@ -980,17 +964,12 @@
         <div class="auth-shell">
           <div class="auth-hero">
             <div class="auth-hero-content">
-              <div class="auth-logo-card">
+              <div class="auth-logo-clean">
                 <img src="logo2026.png" alt="ASELME">
               </div>
               <div class="auth-hero-badge">Comité Científico · ASELME</div>
               <h2>Sistema de Evaluación Científica</h2>
               <p>Plataforma segura para la revisión de comunicaciones orales, pósteres y defensa en directo del congreso.</p>
-            </div>
-            <div class="auth-highlights">
-              <div class="auth-highlight-item"><span class="auth-highlight-dot">1</span><span>Filtro formal y ético inicial (Fase 1)</span></div>
-              <div class="auth-highlight-item"><span class="auth-highlight-dot">2</span><span>Evaluación científica guiada con rigor C3 (0–70 pts)</span></div>
-              <div class="auth-highlight-item"><span class="auth-highlight-dot">3</span><span>Puntuación ágil en directo en congreso (0–30 pts)</span></div>
             </div>
             <svg class="auth-hero-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
               <path d="M0,48 C280,120 620,0 960,64 C1180,104 1340,72 1440,42 L1440,120 L0,120 Z" fill="#ffffff"></path>
@@ -1021,9 +1000,7 @@
       return `<div class="auth-page">
         <div class="auth-single-card">
           <div class="auth-single-header">
-            <div class="auth-logo-card" style="margin:0 auto 1rem;padding:0.5rem 1rem;">
-              <img src="logo2026.png" alt="ASELME" style="max-width:140px;">
-            </div>
+            <img src="logo2026.png" alt="ASELME" style="max-width:140px;height:auto;margin:0 auto 1rem;display:block;filter:brightness(0) invert(1);">
             <h2 style="font-size:1.35rem;font-weight:800;margin-bottom:0.25rem;">Cambiar contraseña</h2>
             <p style="font-size:0.88rem;opacity:0.9;">Establece tu nueva contraseña definitiva para continuar</p>
             <svg viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
@@ -1070,7 +1047,7 @@
       return `<header class="header">
         <div class="header-content">
           <div class="header-brand">
-            <div class="header-logo-pill">
+            <div class="header-logo-wrap">
               <img src="logo2026.png" alt="ASELME">
             </div>
             <div>
