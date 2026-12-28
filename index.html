@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ASELME - Sistema de Evaluación Científica</title>
@@ -21,7 +21,7 @@
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
-        .container { max-width: 800px; margin: 0 auto; padding: 1rem; }
+    .container { max-width: 800px; margin: 0 auto; padding: 1rem; }
     @media (min-width: 1024px) {
       .container { max-width: 1400px; }
     }
@@ -80,7 +80,7 @@
     .hidden { display: none !important; }
     .score-lvl-active { box-shadow: 0 0 0 2px rgba(0,0,0,0.15); transform: scale(1.03); }
     .score-lvl-btn { transition: all 0.15s ease; }
-   .score-lvl-btn:hover { opacity: 0.85; transform: scale(1.02); }
+    .score-lvl-btn:hover { opacity: 0.85; transform: scale(1.02); }
     .filter-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
     .filter-bar select { flex: 1; min-width: 150px; }
     .work-detail { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
@@ -102,177 +102,221 @@
     // ============================================
     // CONFIGURACION SUPABASE
     // ============================================
-    const STORAGE_KEY = 'aselme_db_v2';
-    // Supabase es OPCIONAL — si la clave es incorrecta, todo funciona con localStorage
     const SUPABASE_URL = 'https://frzqeldwpfpxashkcixb.supabase.co';
-    // ▼▼▼ PEGA AQUÍ TU ANON KEY COMPLETA (empieza por eyJ...) ▼▼▼
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyenFlbGR3cGZweGFzaGtjaXhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI4Mjk4MzEsImV4cCI6MjA4ODQwNTgzMX0.z2vN5RgmnzCl50xuiWhKC8KTCmQfPgcMLxRn8XmtJpQ'; // Supabase → Settings → API → anon public
-    let supabaseClient = null;
-    try {
-      if (typeof supabase !== 'undefined' && SUPABASE_ANON_KEY.length > 40) {
-        supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      } else {
-        console.warn('Supabase no disponible o clave incompleta — usando solo localStorage');
-      }
-    } catch(e) {
-      console.warn('Supabase init falló:', e.message);
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZyenFlbGR3cGZweGFzaGtjaXhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI4Mjk4MzEsImV4cCI6MjA4ODQwNTgzMX0.z2vN5RgmnzCl50xuiWhKC8KTCmQfPgcMLxRn8XmtJpQ';
+    const AUTH_EMAIL_DOMAIN = 'users.aselme.es';
+    const MIN_PASSWORD_LENGTH = 8;
+
+    const supabaseClient = (typeof supabase !== 'undefined')
+      ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    function createEmptyDB() {
+      return {
+        users: [],
+        works: [],
+        assignments: [],
+        phase1Reviews: [],
+        phase2Reviews: [],
+        phase3Reviews: [],
+        loginAttempts: []
+      };
     }
 
-    let DB = null;
+    let DB = createEmptyDB();
 
     // ============================================
-    // UTILIDADES
+    // UTILIDADES DE SEGURIDAD Y FORMATO
     // ============================================
-    function reviver(key, value) {
-      if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return new Date(value);
-      return value;
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    // Siempre SHA-256. Si crypto.subtle no está disponible, usa fallback djb2.
-    async function hashSHA256(pwd) {
-      const enc = new TextEncoder();
-      const buf = await crypto.subtle.digest('SHA-256', enc.encode(pwd));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    function usernameToEmail(username) {
+      return username.trim().toLowerCase() + '@' + AUTH_EMAIL_DOMAIN;
     }
-    function hashFallback(pwd) {
-      let h = 5381;
-      for (let i = 0; i < pwd.length; i++) h = ((h << 5) + h) ^ pwd.charCodeAt(i);
-      return 'fb_' + (h >>> 0).toString(16) + '_' + pwd.length;
-    }
-    async function hashPassword(pwd) {
-      if (typeof crypto !== 'undefined' && crypto.subtle) {
-        try { return await hashSHA256(pwd); } catch(e) {}
-      }
-      return hashFallback(pwd);
-    }
-    // Devuelve todos los hashes posibles para un password (para login tolerante)
-    async function allHashes(pwd) {
-      const results = [];
-      if (typeof crypto !== 'undefined' && crypto.subtle) {
-        try { results.push(await hashSHA256(pwd)); } catch(e) {}
-      }
-      results.push(hashFallback(pwd));
-      return results;
+
+    function sanitizeFileName(name) {
+      return String(name || 'archivo')
+        .replace(/[/\\:*?"<>|]/g, '_')
+        .replace(/\.\.+/g, '.')
+        .trim();
     }
 
     // ============================================
-    // BASE DE DATOS
+    // BASE DE DATOS (SOLO CON SESION AUTENTICADA)
     // ============================================
-    // ── Mapeo Supabase (snake_case) → JS (camelCase) ──────────────────────────
-    const mapUser = u => ({ id:u.id, username:u.username, passwordHash:u.password_hash||null, fullName:u.full_name||'', role:u.role||'evaluador', active:u.active??true, forcePasswordChange:u.force_password_change??false });
-    const mapWork = w => ({ id:w.id, code:w.code, title:w.title, authors:w.authors||'', institution:w.institution||'', modality:w.modality||'investigacion', presentationType:w.presentation_type||'oral', abstract:w.abstract||'', status:w.status||'pendiente', internalNotes:w.internal_notes||'', createdAt:w.created_at?new Date(w.created_at):new Date(), fileUrl: w.file_url || null, fileName: w.file_name || null });
-    const mapAssignment = a => ({ id:a.id, workId:a.work_id, evaluatorId:a.evaluator_id });
-    const mapP1 = r => ({ id:r.id, workId:r.work_id, evaluatorId:r.evaluator_id, q1TitleSpecific:r.q1_title_specific, q2ApplicableField:r.q2_applicable_field, q3StructureNorms:r.q3_structure_norms, passed:r.passed, comments:r.comments||'', createdAt:r.created_at?new Date(r.created_at):new Date() });
-    const mapP2 = r => ({ id:r.id, workId:r.work_id, evaluatorId:r.evaluator_id, modality:r.modality, c1Innovation:r.c1_innovation, c2Objectives:r.c2_objectives, c3Design:r.c3_design, c3Sample:r.c3_sample, c3Measurement:r.c3_measurement, c3Analysis:r.c3_analysis, c3Description:r.c3_description, c3Selection:r.c3_selection, c3Intervention:r.c3_intervention, c3Indicators:r.c3_indicators, c4Results:r.c4_results, c5Utility:r.c5_utility, comments:r.comments||'', isDraft:r.is_draft??true, createdAt:r.created_at?new Date(r.created_at):new Date(), updatedAt:r.updated_at?new Date(r.updated_at):new Date() });
-    const mapP3 = r => ({ id:r.id, workId:r.work_id, evaluatorId:r.evaluator_id, c1Clarity:r.c1_clarity, c2Mastery:r.c2_mastery, c3TimeManagement:r.c3_time_management, c4VisualQuality:r.c4_visual_quality, comments:r.comments||'', isDraft:r.is_draft??true, createdAt:r.created_at?new Date(r.created_at):new Date(), updatedAt:r.updated_at?new Date(r.updated_at):new Date() });
-const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success, timestamp:a.timestamp?new Date(a.timestamp):new Date() });
-    async function sbFetch(table, mapper) {
-      if (!supabaseClient) return null;
-      try {
-        const { data, error } = await supabaseClient.from(table).select('*');
-        if (error) {
-          console.error('Supabase', table, error.code, error.message);
-          if (error.code === '42501' || (error.message||'').includes('policy') || (error.message||'').includes('permission')) {
-            throw new Error('RLS activo en "' + table + '": ve a Supabase → Authentication → Policies y añade permiso SELECT para anon, o desactiva RLS en esa tabla.');
-          }
-          if (error.code === '42P01') throw new Error('La tabla "' + table + '" no existe en Supabase.');
-          throw new Error('Error en "' + table + '": ' + error.message);
-        }
-        return (data||[]).map(mapper);
-      } catch(e) {
-        console.error('sbFetch', table, e.message);
-        throw e;
+    const USER_SELECT_COLUMNS = 'id, username, full_name, role, active, force_password_change, created_at, auth_user_id';
+
+    const mapUser = u => ({
+      id: u.id,
+      username: u.username,
+      fullName: u.full_name || '',
+      role: u.role || 'evaluador',
+      active: u.active ?? true,
+      forcePasswordChange: u.force_password_change ?? false,
+      authUserId: u.auth_user_id || null
+    });
+    const mapWork = w => ({
+      id: w.id,
+      code: w.code,
+      title: w.title,
+      authors: w.authors || '',
+      institution: w.institution || '',
+      modality: w.modality || 'investigacion',
+      presentationType: w.presentation_type || 'oral',
+      abstract: w.abstract || '',
+      status: w.status || 'pendiente',
+      internalNotes: w.internal_notes || '',
+      createdAt: w.created_at ? new Date(w.created_at) : new Date(),
+      filePath: w.file_path || null,
+      fileName: w.file_name || null
+    });
+    const mapAssignment = a => ({ id: a.id, workId: a.work_id, evaluatorId: a.evaluator_id });
+    const mapP1 = r => ({
+      id: r.id,
+      workId: r.work_id,
+      evaluatorId: r.evaluator_id,
+      q1TitleSpecific: r.q1_title_specific,
+      q2ApplicableField: r.q2_applicable_field,
+      q3StructureNorms: r.q3_structure_norms,
+      passed: r.passed,
+      comments: r.comments || '',
+      createdAt: r.created_at ? new Date(r.created_at) : new Date()
+    });
+    const mapP2 = r => ({
+      id: r.id,
+      workId: r.work_id,
+      evaluatorId: r.evaluator_id,
+      modality: r.modality,
+      c1Innovation: r.c1_innovation,
+      c2Objectives: r.c2_objectives,
+      c3Design: r.c3_design,
+      c3Sample: r.c3_sample,
+      c3Measurement: r.c3_measurement,
+      c3Analysis: r.c3_analysis,
+      c3Description: r.c3_description,
+      c3Selection: r.c3_selection,
+      c3Intervention: r.c3_intervention,
+      c3Indicators: r.c3_indicators,
+      c4Results: r.c4_results,
+      c5Utility: r.c5_utility,
+      comments: r.comments || '',
+      isDraft: r.is_draft ?? true,
+      createdAt: r.created_at ? new Date(r.created_at) : new Date(),
+      updatedAt: r.updated_at ? new Date(r.updated_at) : new Date()
+    });
+    const mapP3 = r => ({
+      id: r.id,
+      workId: r.work_id,
+      evaluatorId: r.evaluator_id,
+      c1Clarity: r.c1_clarity,
+      c2Mastery: r.c2_mastery,
+      c3TimeManagement: r.c3_time_management,
+      c4VisualQuality: r.c4_visual_quality,
+      comments: r.comments || '',
+      isDraft: r.is_draft ?? true,
+      createdAt: r.created_at ? new Date(r.created_at) : new Date(),
+      updatedAt: r.updated_at ? new Date(r.updated_at) : new Date()
+    });
+    const mapLoginAttempt = a => ({
+      id: a.id,
+      username: a.username,
+      success: a.success,
+      timestamp: a.timestamp ? new Date(a.timestamp) : new Date()
+    });
+
+    async function sbFetch(table, mapper, columns = '*') {
+      if (!supabaseClient) throw new Error('Cliente Supabase no inicializado.');
+      const { data, error } = await supabaseClient.from(table).select(columns);
+      if (error) {
+        console.error('Supabase', table, error.code, error.message);
+        throw new Error('Error consultando "' + table + '": ' + error.message);
       }
+      return (data || []).map(mapper);
     }
 
     async function sbUpsert(table, row) {
-      if (!supabaseClient) { console.warn('sbUpsert: sin cliente', table); return; }
-      try {
-        console.log('sbUpsert →', table, JSON.stringify(row).substring(0,100));
-        const { data, error } = await supabaseClient.from(table).upsert(row, { onConflict: 'id' }).select();
-        if (error) {
-          const msg = '[' + (error.code||'?') + '] ' + error.message + (error.hint?' — '+error.hint:'') + (error.details?' | '+error.details:'');
-          console.error('sbUpsert ERROR', table, msg);
-          throw new Error(msg);
-        }
-        console.log('sbUpsert OK ←', table, data?.length, 'filas guardadas');
-      } catch(e) { console.error('sbUpsert EXCEPCIÓN', table, e.message); throw e; }
-    }
-    
-    async function sbDelete(table, id) {
-      if (!supabaseClient) return;
-      try {
-        const { error } = await supabaseClient.from(table).delete().eq('id', id);
-        if (error) console.error('Supabase delete ' + table + ':', error.message);
-      } catch(e) { console.warn('Supabase delete ' + table + ' falló:', e.message); }
+      if (!supabaseClient) throw new Error('Cliente Supabase no inicializado.');
+      const { error } = await supabaseClient.from(table).upsert(row, { onConflict: 'id' });
+      if (error) {
+        console.error('sbUpsert ERROR', table, error.message);
+        throw new Error(error.message);
+      }
     }
 
-    async function loadDB() {
-      const local = (() => { try { const j=localStorage.getItem(STORAGE_KEY); return j?JSON.parse(j,reviver):null; } catch(e){return null;} })();
-
-      // Si Supabase disponible, ES LA FUENTE DE VERDAD — localStorage solo es caché offline
-      if (supabaseClient) {
-        console.log('Cargando desde Supabase (fuente de verdad)...');
+    async function callAdminUsers(body) {
+      if (!supabaseClient) throw new Error('Cliente Supabase no inicializado.');
+      const { data, error } = await supabaseClient.functions.invoke('admin-users', { body });
+      if (error) {
+        let msg = error.message || 'Error ejecutando operación de administrador';
         try {
-       const [sbUsers, sbWorks, sbAssign, sbP1, sbP2, sbP3, sbLogins] = await Promise.all([
-            sbFetch('users',           mapUser),
-            sbFetch('works',           mapWork),
-            sbFetch('assignments',     mapAssignment),
-            sbFetch('phase1_reviews',  mapP1),
-            sbFetch('phase2_reviews',  mapP2),
-            sbFetch('phase3_reviews',  mapP3),
-            sbFetch('login_attempts',  mapLoginAttempt),
-          ]);
-
-          let db = {
-            users:         sbUsers  || [],
-            works:         sbWorks  || [],
-            assignments:   sbAssign || [],
-            phase1Reviews: sbP1     || [],
-            phase2Reviews: sbP2     || [],
-            phase3Reviews: sbP3     || [],
-          settings:      local?.settings || { phase1Open:true, phase2Open:true, phase3Open:true },
-            loginAttempts: sbLogins || local?.loginAttempts || []
-          };
-          console.log('Supabase cargado — users:', db.users.length, 'works:', db.works.length);
-
-          // Si no hay admin en Supabase, crearlo y subirlo
-          const hasAdmin = db.users.some(u => u.role==='admin' && u.active);
-          if (!hasAdmin) {
-            const admin = { id:'admin-1', username:'admin', passwordHash: await hashPassword('admin123'), fullName:'Administrador ASELME', role:'admin', active:true, forcePasswordChange:true };
-            db.users.push(admin);
-            try {
-              await supabaseClient.from('users').upsert({ id:admin.id, username:admin.username, password_hash:admin.passwordHash, full_name:admin.fullName, role:admin.role, active:true, force_password_change:true }, { onConflict:'id' });
-              console.log('Admin creado y subido a Supabase');
-            } catch(e) { console.warn('No se pudo subir admin a Supabase:', e.message); }
+          if (error.context && typeof error.context.json === 'function') {
+            const errJson = await error.context.json();
+            if (errJson && errJson.error) msg = errJson.error;
           }
-          return db;
-        } catch(e) {
-          console.warn('Supabase falló, usando localStorage como fallback:', e.message);
-          // Caer en localStorage si Supabase da error
-        }
+        } catch (_) {}
+        throw new Error(msg);
       }
-
-      // Fallback: localStorage (sin conexión o Supabase no configurado)
-      console.log('Usando localStorage como fuente de datos');
-      if (local) {
-        if (!local.loginAttempts) local.loginAttempts = [];
-        ['works','assignments','phase1Reviews','phase2Reviews','phase3Reviews'].forEach(k => { if (!local[k]) local[k] = []; });
-        const hasAdmin = (local.users||[]).some(u => u.role==='admin' && u.active);
-        if (!hasAdmin) {
-          if (!local.users) local.users = [];
-          local.users.push({ id:'admin-1', username:'admin', passwordHash: await hashPassword('admin123'), fullName:'Administrador ASELME', role:'admin', active:true, forcePasswordChange:true });
-        }
-        return local;
-      }
-
-      // Sin nada — DB vacía con admin por defecto
-      const admin = { id:'admin-1', username:'admin', passwordHash: await hashPassword('admin123'), fullName:'Administrador ASELME', role:'admin', active:true, forcePasswordChange:true };
-      return { users:[admin], works:[], assignments:[], phase1Reviews:[], phase2Reviews:[], phase3Reviews:[], settings:{ phase1Open:true, phase2Open:true, phase3Open:true }, loginAttempts:[] };
+      if (data && data.error) throw new Error(data.error);
+      return data;
     }
 
-    function saveDB() { localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); }
+    async function fetchMyProfile(authUserId) {
+      const { data, error } = await supabaseClient
+        .from('users')
+        .select(USER_SELECT_COLUMNS)
+        .eq('auth_user_id', authUserId)
+        .maybeSingle();
+      if (error) throw new Error('Error cargando perfil: ' + error.message);
+      return data ? mapUser(data) : null;
+    }
 
+    async function loadAuthenticatedData(profile) {
+      if (profile.role === 'admin') {
+        const [sbUsers, sbWorks, sbAssign, sbP1, sbP2, sbP3, sbLogins] = await Promise.all([
+          sbFetch('users', mapUser, USER_SELECT_COLUMNS),
+          sbFetch('works', mapWork),
+          sbFetch('assignments', mapAssignment),
+          sbFetch('phase1_reviews', mapP1),
+          sbFetch('phase2_reviews', mapP2),
+          sbFetch('phase3_reviews', mapP3),
+          sbFetch('login_attempts', mapLoginAttempt)
+        ]);
+        DB = {
+          users: sbUsers,
+          works: sbWorks,
+          assignments: sbAssign,
+          phase1Reviews: sbP1,
+          phase2Reviews: sbP2,
+          phase3Reviews: sbP3,
+          loginAttempts: sbLogins
+        };
+      } else {
+        // RLS devuelve únicamente los trabajos asignados, asignaciones y revisiones propias
+        const [sbWorks, sbAssign, sbP1, sbP2, sbP3] = await Promise.all([
+          sbFetch('works', mapWork),
+          sbFetch('assignments', mapAssignment),
+          sbFetch('phase1_reviews', mapP1),
+          sbFetch('phase2_reviews', mapP2),
+          sbFetch('phase3_reviews', mapP3)
+        ]);
+        DB = {
+          users: [profile],
+          works: sbWorks,
+          assignments: sbAssign,
+          phase1Reviews: sbP1,
+          phase2Reviews: sbP2,
+          phase3Reviews: sbP3,
+          loginAttempts: []
+        };
+      }
+    }
 
     // ============================================
     // ESTADO
@@ -329,8 +373,9 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
 
     function renderLoginAttempts() {
       if (!DB.loginAttempts || DB.loginAttempts.length === 0) return '<p>No hay registros de acceso.</p>';
+      const sorted = [...DB.loginAttempts].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 20);
       return `<div class="table-container"><table><thead><tr><th>Hora</th><th>Usuario</th><th>Éxito</th></tr></thead><tbody>
-        ${DB.loginAttempts.slice(-20).reverse().map(a => `<tr><td>${formatDate(a.timestamp)} ${new Date(a.timestamp).toLocaleTimeString()}</td><td>${a.username}</td><td>${a.success ? '✅' : '❌'}</td></tr>`).join('')}
+        ${sorted.map(a => `<tr><td>${escapeHtml(formatDate(a.timestamp))} ${escapeHtml(new Date(a.timestamp).toLocaleTimeString('es-ES'))}</td><td>${escapeHtml(a.username)}</td><td>${a.success ? '✅' : '❌'}</td></tr>`).join('')}
       </tbody></table></div>`;
     }
 
@@ -339,11 +384,11 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
     // ============================================
     function render() {
       const app = document.getElementById('app');
-      if (State.currentView === 'login') {
+      if (State.currentView === 'login' || !State.currentUser) {
         app.innerHTML = renderLogin();
-      } else if (State.currentUser && State.currentUser.forcePasswordChange) {
+      } else if (State.currentUser.forcePasswordChange) {
         app.innerHTML = renderChangePassword();
-      } else if (State.currentUser && State.currentUser.role === 'admin') {
+      } else if (State.currentUser.role === 'admin') {
         app.innerHTML = renderAdminDashboard();
       } else {
         app.innerHTML = renderEvaluatorDashboard();
@@ -361,30 +406,23 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
     function renderLogin() {
       return `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem;">
         <div class="card" style="max-width:400px;width:100%;">
-         <div style="text-align:center;margin-bottom:2rem;">
-  <img src="https://raw.githubusercontent.com/elenahp21/aselme-evaluacion/main/logo2026.png" 
-       alt="ASELME" 
-       style="max-width:220px;width:100%;margin-bottom:0.5rem;">
-  <p style="color:var(--text-secondary);">Sistema de Evaluación Científica</p>
-</div>
+          <div style="text-align:center;margin-bottom:2rem;">
+            <img src="logo2026.png" alt="ASELME" style="max-width:220px;width:100%;margin-bottom:0.5rem;">
+            <p style="color:var(--text-secondary);">Sistema de Evaluación Científica</p>
+          </div>
           <div id="loginError" style="display:none;background:#fee2e2;color:#991b1b;border-left:4px solid #ef4444;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1rem;"></div>
           <div class="form-group">
             <label class="form-label">Usuario</label>
-            <input type="text" id="loginUsername" class="form-input" placeholder="nombre_usuario" autocomplete="username">
+            <input type="text" id="loginUsername" class="form-input" placeholder="presidenta o evaluadora1" autocomplete="username">
           </div>
           <div class="form-group">
             <label class="form-label">Contraseña</label>
             <input type="password" id="loginPassword" class="form-input" placeholder="••••••••" autocomplete="current-password">
           </div>
           <button id="loginBtn" class="btn btn-primary" style="width:100%;" onclick="doLogin()">Iniciar sesión</button>
-                   <div style="text-align:center;margin-top:0.75rem;">
-            <button type="button" onclick="resetAdminFromLogin()" style="background:none;border:none;color:var(--text-secondary);font-size:0.75rem;cursor:pointer;text-decoration:underline;">
-              ¿Problemas para entrar? Restablecer admin
-            </button>
-            <p style="font-size:0.7rem;color:var(--text-secondary);margin-top:0.4rem;">
-              (Este botón es solo para el administrador. Evaluadoras: si no podéis entrar, contactad con la administradora para que os restablezca la contraseña.)
-            </p>
-          </div>
+          <p style="text-align:center;font-size:0.75rem;color:var(--text-secondary);margin-top:1rem;">
+            Si tienes problemas para entrar, contacta con la Presidenta del Comité Científico para restablecer tu contraseña.
+          </p>
         </div>
       </div>`;
     }
@@ -397,23 +435,23 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
           <div id="changePwdError" style="display:none;background:#fee2e2;color:#991b1b;border-left:4px solid #ef4444;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1rem;"></div>
           <div class="form-group">
             <label class="form-label">Contraseña actual</label>
-            <input type="password" id="currentPassword" class="form-input" placeholder="Contraseña actual">
+            <input type="password" id="currentPassword" class="form-input" placeholder="Contraseña actual" autocomplete="current-password">
           </div>
           <div class="form-group">
             <label class="form-label">Nueva contraseña</label>
-            <input type="password" id="newPassword" class="form-input" placeholder="Mínimo 6 caracteres">
+            <input type="password" id="newPassword" class="form-input" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
           </div>
           <button id="changePwdBtn" class="btn btn-primary" style="width:100%;" onclick="doChangePassword()">Actualizar contraseña</button>
+          <button type="button" class="btn btn-outline btn-small" style="width:100%;margin-top:0.75rem;" onclick="logout()">Cerrar sesión</button>
         </div>
       </div>`;
     }
 
-    // FIX PRINCIPAL: renderAdminDashboard estaba totalmente ausente del codigo original
     function renderAdminDashboard() {
       return `
         ${renderHeader()}
         <div class="container" style="padding-top:2rem;padding-bottom:3rem;">
-         <div class="tabs">
+          <div class="tabs">
             <button class="tab" data-tab="estadisticas">Estadísticas</button>
             <button class="tab" data-tab="trabajos">Trabajos</button>
             <button class="tab" data-tab="usuarios">Usuarios</button>
@@ -431,7 +469,7 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
     function renderHeader() {
       return `<header class="header"><div class="header-content">
         <div><h1>ASELME - Evaluación Científica</h1><div style="font-size:0.875rem;opacity:0.9;">${State.currentUser.role === 'admin' ? 'Panel de Administración' : 'Panel de Evaluador'}</div></div>
-        <div class="user-info"><span style="font-size:0.875rem;">${State.currentUser.fullName}</span><button class="btn btn-small" style="background:rgba(255,255,255,0.2);color:white;" onclick="logout()">Cerrar sesión</button></div>
+        <div class="user-info"><span style="font-size:0.875rem;">${escapeHtml(State.currentUser.fullName)}</span><button class="btn btn-small" style="background:rgba(255,255,255,0.2);color:white;" onclick="logout()">Cerrar sesión</button></div>
       </div></header>`;
     }
 
@@ -443,7 +481,7 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-value">${totalWorks}</div><div class="stat-label">Total trabajos</div></div>
           <div class="stat-card"><div class="stat-value">${evaluated}</div><div class="stat-label">Evaluados</div></div>
-          <div class="stat-card"><div class="stat-value">${totalWorks - evaluated - phase1Excluded}</div><div class="stat-label">Pendientes</div></div>
+          <div class="stat-card"><div class="stat-value">${Math.max(0, totalWorks - evaluated - phase1Excluded)}</div><div class="stat-label">Pendientes</div></div>
           <div class="stat-card"><div class="stat-value">${phase1Excluded}</div><div class="stat-label">Excluidos Fase 1</div></div>
         </div>
         <div class="card">
@@ -456,7 +494,7 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
         </div>`;
     }
 
-      function renderWorksManagement() {
+    function renderWorksManagement() {
       const sortedWorks = [...DB.works].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
       return `<div class="card">
         <h3 style="margin-bottom:1rem;">Gestión de Trabajos</h3>
@@ -476,7 +514,7 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
             <div class="form-group"><label class="form-label">Modalidad</label><select id="workModality" class="form-select"><option value="investigacion">Investigación/Revisión</option><option value="caso_clinico">Caso Clínico/Experiencia</option></select></div>
             <div class="form-group"><label class="form-label">Tipo de presentación</label><select id="workPresentationType" class="form-select"><option value="oral">Comunicación Oral</option><option value="poster">Póster</option></select></div>
             <div class="form-group"><label class="form-label">Resumen</label><textarea id="workAbstract" class="form-textarea" placeholder="Resumen del trabajo..."></textarea></div>
-            <div class="form-group"><label class="form-label">Archivo (PDF, DOC, etc.)</label><input type="file" id="workFile" class="form-input"></div>
+            <div class="form-group"><label class="form-label">Archivo (PDF, DOC, DOCX, ODT... máx. 25 MB)</label><input type="file" id="workFile" class="form-input" accept=".pdf,.doc,.docx,.odt,.ppt,.pptx,.rtf,.txt,.png,.jpg,.jpeg"></div>
             <div style="display:flex;gap:1rem;">
               <button type="button" class="btn btn-secondary" onclick="hideWorkForm()" style="flex:1;">Cancelar</button>
               <button type="button" class="btn btn-success" id="workFormSubmitBtn" onclick="doSaveWork()" style="flex:1;">Guardar</button>
@@ -490,19 +528,25 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
             <div style="display:flex;gap:1rem;"><button type="button" class="btn btn-secondary" onclick="hideAssignForm()" style="flex:1;">Cancelar</button><button type="button" class="btn btn-success" id="assignFormBtn" onclick="doSaveAssignments()" style="flex:1;">Guardar</button></div>
           </form>
         </div>
-           <div class="table-container" style="margin-top:1.5rem;">
+        <div class="table-container" style="margin-top:1.5rem;">
           <table>
             <thead><tr><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Estado</th><th>Evaluaciones</th><th>Acciones</th></tr></thead>
             <tbody>${sortedWorks.map(work => {
               const p2 = DB.phase2Reviews.filter(r => r.workId === work.id && !r.isDraft).length;
               const ac = DB.assignments.filter(a => a.workId === work.id).length;
+              const safeId = escapeHtml(work.id);
               return `<tr>
-                <td>${work.code}</td>
-                <td>${work.title}${work.fileUrl ? `<br><a href="${work.fileUrl}" download="${work.fileName}">Descargar</a>` : ''}</td>
-                <td>${work.authors || ''}</td><td>${work.institution || ''}</td>
+                <td>${escapeHtml(work.code)}</td>
+                <td>${escapeHtml(work.title)}${work.filePath ? `<br><button type="button" class="btn btn-outline btn-small" style="margin-top:0.35rem;padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="downloadWorkFile('${safeId}')">⬇ Descargar</button>` : ''}</td>
+                <td>${escapeHtml(work.authors || '')}</td><td>${escapeHtml(work.institution || '')}</td>
                 <td>${getModalityText(work.modality)}</td><td>${getPresentationTypeText(work.presentationType)}</td>
                 <td>${getStatusBadge(work.status)}</td><td>${p2} / ${ac}</td>
-         <td><button class="btn btn-small" onclick="showEditWorkForm('${work.id}')">Editar</button> <button class="btn btn-secondary btn-small" onclick="showAssignForm('${work.id}')">Asignar</button> <button class="btn btn-small" style="background:#dc2626;color:white;" onclick="deleteWork('${work.id}')">Eliminar</button></td></tr>`;
+                <td>
+                  <button class="btn btn-small" onclick="showEditWorkForm('${safeId}')">Editar</button>
+                  <button class="btn btn-secondary btn-small" onclick="showAssignForm('${safeId}')">Asignar</button>
+                  <button class="btn btn-danger btn-small" onclick="deleteWork('${safeId}')">Eliminar</button>
+                </td>
+              </tr>`;
             }).join('')}</tbody>
           </table>
         </div>
@@ -521,8 +565,8 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
           <form id="userForm">
             <input type="hidden" id="userId">
             <div class="form-group"><label class="form-label">Nombre completo</label><input type="text" id="userFullName" class="form-input" placeholder="Dr./Dra. Nombre Apellidos"></div>
-            <div class="form-group"><label class="form-label">Usuario</label><input type="text" id="userUsername" class="form-input" placeholder="evaluador4"></div>
-            <div class="form-group" id="passwordGroup"><label class="form-label" id="passwordLabel">Contraseña</label><input type="text" id="userPassword" class="form-input" placeholder="Contraseña inicial"><small style="color:var(--text-secondary);">Mínimo 6 caracteres.</small></div>
+            <div class="form-group"><label class="form-label">Usuario</label><input type="text" id="userUsername" class="form-input" placeholder="evaluadora1"></div>
+            <div class="form-group" id="passwordGroup"><label class="form-label" id="passwordLabel">Contraseña</label><input type="text" id="userPassword" class="form-input" placeholder="Contraseña inicial"><small style="color:var(--text-secondary);">Mínimo 8 caracteres. El usuario deberá cambiarla en su primer acceso.</small></div>
             <div class="form-group"><label class="form-label">Rol</label><select id="userRole" class="form-select"><option value="evaluador" selected>Evaluador</option><option value="admin">Administrador</option></select></div>
             <div style="display:flex;gap:1rem;">
               <button type="button" class="btn btn-secondary" onclick="hideUserForm()" style="flex:1;">Cancelar</button>
@@ -532,19 +576,29 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
         </div>
         <div class="table-container">
           <table>
-            <thead><tr><th>ID</th><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Activo</th><th>Cambiar pwd</th><th>Asignados</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Acceso</th><th>Activo</th><th>Cambiar pwd</th><th>Asignados</th><th>Acciones</th></tr></thead>
             <tbody>${users.map(user => {
               const ac = DB.assignments.filter(a => a.evaluatorId === user.id).length;
+              const hasReviews =
+                DB.phase1Reviews.some(r => r.evaluatorId === user.id) ||
+                DB.phase2Reviews.some(r => r.evaluatorId === user.id) ||
+                DB.phase3Reviews.some(r => r.evaluatorId === user.id);
               const onlyAdmin = user.role === 'admin' && user.active && activeAdmins.length === 1;
+              const safeId = escapeHtml(user.id);
               return `<tr>
-                <td>${user.id}</td><td><strong>${user.username}</strong></td><td>${user.fullName}</td>
-                <td>${user.role}</td><td>${user.active ? 'Sí' : 'No'}</td><td>${user.forcePasswordChange ? 'Sí' : 'No'}</td><td>${ac}</td>
+                <td><strong>${escapeHtml(user.username)}</strong></td>
+                <td>${escapeHtml(user.fullName)}</td>
+                <td>${escapeHtml(user.role)}</td>
+                <td>${user.authUserId ? '<span class="badge badge-completed">Habilitado</span>' : '<span class="badge badge-not-eligible">Bloqueado (Reset pwd)</span>'}</td>
+                <td>${user.active ? 'Sí' : 'No'}</td>
+                <td>${user.forcePasswordChange ? 'Sí' : 'No'}</td>
+                <td>${ac}</td>
                 <td>
-                  <button class="btn btn-small" onclick="showEditUserForm('${user.id}')">Editar</button>
-                  <button class="btn btn-secondary btn-small" onclick="assignUserToAllWorks('${user.id}')">Asignar a todos</button>
-                  <button class="btn btn-secondary btn-small" onclick="resetPassword('${user.id}')">Reset pwd</button>
-                  <button class="btn btn-warning btn-small" onclick="toggleActive('${user.id}')" ${onlyAdmin ? 'disabled' : ''}>${user.active ? 'Desactivar' : 'Activar'}</button>
-                  <button class="btn btn-danger btn-small" onclick="deleteUser('${user.id}')" ${ac > 0 || onlyAdmin ? 'disabled' : ''}>Eliminar</button>
+                  <button class="btn btn-small" onclick="showEditUserForm('${safeId}')">Editar</button>
+                  <button class="btn btn-secondary btn-small" onclick="assignUserToAllWorks('${safeId}')">Asignar a todos</button>
+                  <button class="btn btn-secondary btn-small" onclick="resetPassword('${safeId}')">Reset pwd</button>
+                  <button class="btn btn-warning btn-small" onclick="toggleActive('${safeId}')" ${onlyAdmin ? 'disabled' : ''}>${user.active ? 'Desactivar' : 'Activar'}</button>
+                  <button class="btn btn-danger btn-small" onclick="deleteUser('${safeId}')" ${ac > 0 || hasReviews || onlyAdmin ? 'disabled' : ''}>Eliminar</button>
                 </td>
               </tr>`;
             }).join('')}</tbody>
@@ -566,118 +620,93 @@ const mapLoginAttempt = a => ({ id:a.id, username:a.username, success:a.success,
           const doneCount = assigned.length - pendingWorks.length;
           return `<div style="padding:1rem 0;border-bottom:1px solid var(--border);">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
-              <div><strong>${ev.fullName}</strong> <span style="color:var(--text-secondary);font-size:0.875rem;">(${ev.username})</span></div>
+              <div><strong>${escapeHtml(ev.fullName)}</strong> <span style="color:var(--text-secondary);font-size:0.875rem;">(${escapeHtml(ev.username)})</span></div>
               <span class="badge ${pendingWorks.length === 0 ? 'badge-completed' : 'badge-pending'}">${doneCount} / ${assigned.length} completadas</span>
             </div>
-            ${pendingWorks.length > 0 ? `<div style="margin-top:0.5rem;font-size:0.875rem;color:var(--text-secondary);">Pendiente: ${pendingWorks.map(w => w.code).join(', ')}</div>` : ''}
+            ${pendingWorks.length > 0 ? `<div style="margin-top:0.5rem;font-size:0.875rem;color:var(--text-secondary);">Pendiente: ${pendingWorks.map(w => escapeHtml(w.code)).join(', ')}</div>` : ''}
           </div>`;
         }).join('')}
       </div>`;
     }
 
-   function renderRanking() {
-  let works = DB.works.map(w => ({ ...w, scores: getWorkFinalScores(w.id) })).filter(w => w.scores !== null);
-  if (State.filters.modality !== 'all') works = works.filter(w => w.modality === State.filters.modality);
-  if (State.filters.presentationType !== 'all') works = works.filter(w => w.presentationType === State.filters.presentationType);
-  if (State.filters.status === 'eligible') works = works.filter(w => w.scores.eligibleForAward);
-  else if (State.filters.status === 'not-eligible') works = works.filter(w => !w.scores.eligibleForAward);
-  works.sort((a, b) => parseFloat(b.scores.finalScore) - parseFloat(a.scores.finalScore));
-  return `
-    <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
-      <button class="btn btn-success" onclick="downloadRankingExcel()">⬇ Descargar Excel</button>
-    </div>
-    <div class="filter-bar">
-      <select id="filterModality" class="form-select"><option value="all" ${State.filters.modality==='all'?'selected':''}>Todas las modalidades</option><option value="investigacion" ${State.filters.modality==='investigacion'?'selected':''}>Investigación/Revisión</option><option value="caso_clinico" ${State.filters.modality==='caso_clinico'?'selected':''}>Caso Clínico/Experiencia</option></select>
-      <select id="filterPresentation" class="form-select"><option value="all" ${State.filters.presentationType==='all'?'selected':''}>Todos los tipos</option><option value="oral" ${State.filters.presentationType==='oral'?'selected':''}>Comunicación Oral</option><option value="poster" ${State.filters.presentationType==='poster'?'selected':''}>Póster</option></select>
-      <select id="filterEligibility" class="form-select"><option value="all" ${State.filters.status==='all'?'selected':''}>Elegibilidad: Todos</option><option value="eligible" ${State.filters.status==='eligible'?'selected':''}>Solo elegibles</option><option value="not-eligible" ${State.filters.status==='not-eligible'?'selected':''}>No elegibles</option></select>
-    </div>
-    <div class="card"><h3 style="margin-bottom:1rem;">Ranking Final de Trabajos</h3>
-      ${works.length === 0
-        ? `<div class="alert alert-info"><div>No hay trabajos con evaluaciones completadas.</div></div>`
-        : `<div class="table-container"><table>
-            <thead><tr><th>Pos</th><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Fase 2</th><th>Fase 3</th><th>Final</th><th>Premio</th></tr></thead>
-            <tbody>${works.map((w, i) => `<tr>
-              <td><strong>${i+1}</strong></td><td>${w.code}</td><td>${w.title}</td><td>${w.authors||''}</td><td>${w.institution||''}</td>
-              <td><span class="badge badge-in-progress">${getModalityText(w.modality)}</span></td>
-              <td><span class="badge badge-in-progress">${getPresentationTypeText(w.presentationType)}</span></td>
-              <td>${w.scores.avgPhase2}</td><td>${w.scores.avgPhase3}</td><td><strong>${w.scores.finalScore}</strong></td>
-              <td>${w.scores.eligibleForAward ? '<span class="badge badge-completed">✓ Elegible</span>' : '<span class="badge badge-not-eligible">No elegible</span>'}</td>
-            </tr>`).join('')}</tbody>
-          </table></div>`}
-    </div>`;
-}
-function downloadRankingExcel() {
-  let works = DB.works.map(w => ({ ...w, scores: getWorkFinalScores(w.id) })).filter(w => w.scores !== null);
-  if (State.filters.modality !== 'all') works = works.filter(w => w.modality === State.filters.modality);
-  if (State.filters.presentationType !== 'all') works = works.filter(w => w.presentationType === State.filters.presentationType);
-  if (State.filters.status === 'eligible') works = works.filter(w => w.scores.eligibleForAward);
-  else if (State.filters.status === 'not-eligible') works = works.filter(w => !w.scores.eligibleForAward);
-  works.sort((a, b) => parseFloat(b.scores.finalScore) - parseFloat(a.scores.finalScore));
+    function renderRanking() {
+      let works = DB.works.map(w => ({ ...w, scores: getWorkFinalScores(w.id) })).filter(w => w.scores !== null);
+      if (State.filters.modality !== 'all') works = works.filter(w => w.modality === State.filters.modality);
+      if (State.filters.presentationType !== 'all') works = works.filter(w => w.presentationType === State.filters.presentationType);
+      if (State.filters.status === 'eligible') works = works.filter(w => w.scores.eligibleForAward);
+      else if (State.filters.status === 'not-eligible') works = works.filter(w => !w.scores.eligibleForAward);
+      works.sort((a, b) => parseFloat(b.scores.finalScore) - parseFloat(a.scores.finalScore));
+      return `
+        <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+          <button class="btn btn-success" onclick="downloadRankingExcel()">⬇ Descargar Excel</button>
+        </div>
+        <div class="filter-bar">
+          <select id="filterModality" class="form-select"><option value="all" ${State.filters.modality==='all'?'selected':''}>Todas las modalidades</option><option value="investigacion" ${State.filters.modality==='investigacion'?'selected':''}>Investigación/Revisión</option><option value="caso_clinico" ${State.filters.modality==='caso_clinico'?'selected':''}>Caso Clínico/Experiencia</option></select>
+          <select id="filterPresentation" class="form-select"><option value="all" ${State.filters.presentationType==='all'?'selected':''}>Todos los tipos</option><option value="oral" ${State.filters.presentationType==='oral'?'selected':''}>Comunicación Oral</option><option value="poster" ${State.filters.presentationType==='poster'?'selected':''}>Póster</option></select>
+          <select id="filterEligibility" class="form-select"><option value="all" ${State.filters.status==='all'?'selected':''}>Elegibilidad: Todos</option><option value="eligible" ${State.filters.status==='eligible'?'selected':''}>Solo elegibles</option><option value="not-eligible" ${State.filters.status==='not-eligible'?'selected':''}>No elegibles</option></select>
+        </div>
+        <div class="card"><h3 style="margin-bottom:1rem;">Ranking Final de Trabajos</h3>
+          ${works.length === 0
+            ? `<div class="alert alert-info"><div>No hay trabajos con evaluaciones completadas.</div></div>`
+            : `<div class="table-container"><table>
+                <thead><tr><th>Pos</th><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Fase 2</th><th>Fase 3</th><th>Final</th><th>Premio</th></tr></thead>
+                <tbody>${works.map((w, i) => `<tr>
+                  <td><strong>${i+1}</strong></td><td>${escapeHtml(w.code)}</td><td>${escapeHtml(w.title)}</td><td>${escapeHtml(w.authors||'')}</td><td>${escapeHtml(w.institution||'')}</td>
+                  <td><span class="badge badge-in-progress">${getModalityText(w.modality)}</span></td>
+                  <td><span class="badge badge-in-progress">${getPresentationTypeText(w.presentationType)}</span></td>
+                  <td>${w.scores.avgPhase2}</td><td>${w.scores.avgPhase3}</td><td><strong>${w.scores.finalScore}</strong></td>
+                  <td>${w.scores.eligibleForAward ? '<span class="badge badge-completed">✓ Elegible</span>' : '<span class="badge badge-not-eligible">No elegible</span>'}</td>
+                </tr>`).join('')}</tbody>
+              </table></div>`}
+        </div>`;
+    }
 
-  const headers = ['Pos','Código','Título','Autores','Institución','Modalidad','Tipo','Fase 2','Fase 3','Puntuación Final','Elegible Premio'];
-  const rows = works.map((w, i) => [
-    i + 1, w.code, w.title, w.authors || '', w.institution || '',
-    getModalityText(w.modality), getPresentationTypeText(w.presentationType),
-    w.scores.avgPhase2, w.scores.avgPhase3, w.scores.finalScore,
-    w.scores.eligibleForAward ? 'Sí' : 'No'
-  ]);
-
-  const csvContent = [headers, ...rows]
-    .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
-    .join('\n');
-
-  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `ASELME_Ranking_${new Date().toISOString().slice(0,10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-        function renderEvaluatorDashboard() {
+    function renderEvaluatorDashboard() {
       if (State.selectedWork) return renderWorkEvaluation();
       const assignedIds = DB.assignments.filter(a => a.evaluatorId === State.currentUser.id).map(a => a.workId);
-      const sortedWorks = [...DB.works].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
-           return `${renderHeader()}
+      const sortedWorks = DB.works
+        .filter(w => assignedIds.includes(w.id))
+        .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
+      return `${renderHeader()}
         <div class="container" style="padding-top:2rem;padding-bottom:3rem;">
           <div class="card" style="margin-bottom:1.5rem;">
             <h3 style="margin-bottom:1rem;">Guías y rúbricas de evaluación</h3>
             <div style="display:flex;gap:1rem;flex-wrap:wrap;">
-              <a href="GuiaRapidaEvaluacion.png" target="_blank" class="btn btn-outline">📄 Guía rápida</a>
-              <a href="GuiaRapidaMetodologiaC3.png" target="_blank" class="btn btn-outline">📄 Guía Rápida C3</a>
+              <a href="GuiaRapidaEvaluacion.png" target="_blank" rel="noopener noreferrer" class="btn btn-outline">📄 Guía rápida</a>
+              <a href="GuiaRapidaMetodologiaC3.png" target="_blank" rel="noopener noreferrer" class="btn btn-outline">📄 Guía Rápida C3</a>
             </div>
           </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
-            <h2 style="margin-bottom:0;">Trabajos disponibles</h2>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+            <h2 style="margin-bottom:0;">Mis trabajos asignados</h2>
             <button class="btn btn-success btn-small" onclick="downloadMyEvaluationsPDF()">⬇ Descargar resumen de mis evaluaciones</button>
           </div>
-          ${sortedWorks.map(work => {
-            const assigned = assignedIds.includes(work.id);
-            const p1 = assigned ? getWorkPhase1Review(work.id, State.currentUser.id) : null;
-            const p2 = assigned ? getWorkPhase2Review(work.id, State.currentUser.id) : null;
-            let lbl = assigned ? 'Pendiente' : 'No asignado';
-            let cls = assigned ? 'badge-pending' : 'badge-not-eligible';
-                     if (assigned) {
-              if (p2 && !p2.isDraft) { lbl = 'Completado'; cls = 'badge-completed'; }
-              else if (p2 && p2.isDraft) { lbl = 'Borrador guardado'; cls = 'badge-in-progress'; }
-              else if (p1 && !p1.passed) { lbl = 'No cumple Fase 1 - evaluar igualmente'; cls = 'badge-pending'; }
-              else if (p1) { lbl = 'Fase 1 completada'; cls = 'badge-in-progress'; }
-            }
-            return `<div class="card"><div class="card-header"><div>
-              <div style="color:var(--text-secondary);font-size:0.875rem;">${work.code}</div>
-              <h3 class="card-title">${work.title}</h3>
-            </div></div>
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
-              <span class="badge badge-in-progress">${getModalityText(work.modality)}</span>
-              <span class="badge badge-in-progress">${getPresentationTypeText(work.presentationType)}</span>
-              <span class="badge ${cls}">${lbl}</span>
-            </div>
-            <div style="margin-top:1rem;">
-              <button class="btn btn-primary btn-small" onclick="selectWork('${work.id}')" ${assigned ? '' : 'disabled'}>
-                ${assigned ? (lbl === 'Completado' ? 'Ver evaluación' : 'Evaluar') : 'No asignado'}
-              </button>
-            </div></div>`;
-          }).join('')}
+          ${sortedWorks.length === 0
+            ? `<div class="alert alert-info"><div>No tienes trabajos asignados en este momento.</div></div>`
+            : sortedWorks.map(work => {
+                const p1 = getWorkPhase1Review(work.id, State.currentUser.id);
+                const p2 = getWorkPhase2Review(work.id, State.currentUser.id);
+                let lbl = 'Pendiente';
+                let cls = 'badge-pending';
+                if (p2 && !p2.isDraft) { lbl = 'Completado'; cls = 'badge-completed'; }
+                else if (p2 && p2.isDraft) { lbl = 'Borrador guardado'; cls = 'badge-in-progress'; }
+                else if (p1 && !p1.passed) { lbl = 'No cumple Fase 1 - evaluar igualmente'; cls = 'badge-pending'; }
+                else if (p1) { lbl = 'Fase 1 completada'; cls = 'badge-in-progress'; }
+                const safeId = escapeHtml(work.id);
+                return `<div class="card"><div class="card-header"><div>
+                  <div style="color:var(--text-secondary);font-size:0.875rem;">${escapeHtml(work.code)}</div>
+                  <h3 class="card-title">${escapeHtml(work.title)}</h3>
+                </div></div>
+                <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
+                  <span class="badge badge-in-progress">${getModalityText(work.modality)}</span>
+                  <span class="badge badge-in-progress">${getPresentationTypeText(work.presentationType)}</span>
+                  <span class="badge ${cls}">${lbl}</span>
+                </div>
+                <div style="margin-top:1rem;">
+                  <button class="btn btn-primary btn-small" onclick="selectWork('${safeId}')">
+                    ${lbl === 'Completado' ? 'Ver evaluación' : 'Evaluar'}
+                  </button>
+                </div></div>`;
+              }).join('')}
         </div>`;
     }
 
@@ -686,22 +715,23 @@ function downloadRankingExcel() {
       const p1 = getWorkPhase1Review(work.id, State.currentUser.id);
       const p2 = getWorkPhase2Review(work.id, State.currentUser.id);
       const p3 = getWorkPhase3Review(work.id, State.currentUser.id);
+      const safeId = escapeHtml(work.id);
       return `${renderHeader()}
         <div class="container" style="padding-top:2rem;padding-bottom:3rem;">
           <button class="btn btn-outline btn-small" onclick="backToWorksList()" style="margin-bottom:1rem;">← Volver a mis trabajos</button>
           <div class="card">
-            <div style="color:var(--text-secondary);font-size:0.875rem;margin-bottom:0.5rem;">${work.code}</div>
-            <h2 style="margin-bottom:1rem;">${work.title}</h2>
-                       <div class="work-detail"><div class="work-detail-label">Autores</div><div>${work.authors || '—'}</div></div>
-            <div class="work-detail"><div class="work-detail-label">Institución</div><div>${work.institution || '—'}</div></div>
+            <div style="color:var(--text-secondary);font-size:0.875rem;margin-bottom:0.5rem;">${escapeHtml(work.code)}</div>
+            <h2 style="margin-bottom:1rem;">${escapeHtml(work.title)}</h2>
+            <div class="work-detail"><div class="work-detail-label">Autores</div><div>${escapeHtml(work.authors || '—')}</div></div>
+            <div class="work-detail"><div class="work-detail-label">Institución</div><div>${escapeHtml(work.institution || '—')}</div></div>
             <div class="work-detail"><div class="work-detail-label">Modalidad</div><div>${getModalityText(work.modality)}</div></div>
             <div class="work-detail"><div class="work-detail-label">Tipo de presentación</div><div>${getPresentationTypeText(work.presentationType)}</div></div>
-            <div class="work-detail"><div class="work-detail-label">Resumen</div><div>${work.abstract || ''}</div></div>
-           <div class="work-detail" style="display:flex;gap:1rem;flex-wrap:wrap;">
-  ${work.fileUrl ? `<a href="${work.fileUrl}" download="${work.fileName}" class="btn btn-outline">Descargar texto completo</a>` : ''}
-  <button class="btn btn-outline" onclick="downloadWorkPDF('${work.id}')">⬇ Descargar ficha PDF</button>
-</div>
-                    </div>
+            <div class="work-detail"><div class="work-detail-label">Resumen</div><div>${escapeHtml(work.abstract || '')}</div></div>
+            <div class="work-detail" style="display:flex;gap:1rem;flex-wrap:wrap;">
+              ${work.filePath ? `<button type="button" class="btn btn-outline" onclick="downloadWorkFile('${safeId}')">⬇ Descargar texto completo</button>` : ''}
+              <button type="button" class="btn btn-outline" onclick="downloadWorkPDF('${safeId}')">⬇ Descargar ficha PDF</button>
+            </div>
+          </div>
           ${!p1 ? renderPhase1Form(work) :
             (() => {
               const avisoFase1 = !p1.passed ? renderPhase1RejectedBanner(p1) : '';
@@ -734,12 +764,12 @@ function downloadRankingExcel() {
       </div>`;
     }
 
-       function renderPhase1RejectedBanner(review) {
+    function renderPhase1RejectedBanner(review) {
       return `<div class="card" style="margin-top:1.5rem;">
         <h3 style="margin-bottom:1rem;">Fase 1: Filtro Inicial</h3>
         <div class="alert alert-warning"><div><strong>No cumple los criterios iniciales de elegibilidad</strong><br>Se continúa igualmente con la evaluación científica.</div></div>
         <p><strong>Fecha de evaluación:</strong> ${formatDate(review.createdAt)}</p>
-        ${review.comments ? `<p style="margin-top:0.5rem;"><strong>Comentarios:</strong> ${review.comments}</p>` : ''}
+        ${review.comments ? `<p style="margin-top:0.5rem;"><strong>Comentarios:</strong> ${escapeHtml(review.comments)}</p>` : ''}
       </div>`;
     }
 
@@ -786,7 +816,6 @@ function downloadRankingExcel() {
     function selectScore(fieldName, value, btnEl) {
       const input = document.querySelector(`input[name="${fieldName}"]`);
       if (input) { input.value = value; }
-      // highlight active button
       const parent = btnEl.closest('.score-widget');
       if (parent) parent.querySelectorAll('.score-lvl-btn').forEach(b => b.classList.remove('score-lvl-active'));
       btnEl.classList.add('score-lvl-active');
@@ -794,7 +823,6 @@ function downloadRankingExcel() {
 
     function scoreWidget(fieldName, cfg, currentVal) {
       const colors = { EXCELENTE:'#059669', BUENO:'#0284c7', REGULAR:'#d97706', MALO:'#dc2626' };
-      // detect which level matches currentVal
       let activeLevel = -1;
       if (currentVal !== '' && currentVal !== undefined && currentVal !== null) {
         cfg.levels.forEach((lv, i) => {
@@ -819,7 +847,7 @@ function downloadRankingExcel() {
           <div style="display:flex;align-items:center;gap:0.75rem;background:var(--bg);padding:0.6rem 1rem;border-radius:8px;">
             <span style="flex:1;font-size:0.875rem;color:var(--text-secondary);">${cfg.desc}</span>
             <input type="number" name="${fieldName}" min="0" max="${cfg.max}" step="0.5"
-              value="${currentVal !== undefined && currentVal !== '' ? currentVal : ''}"
+              value="${currentVal !== undefined && currentVal !== '' && currentVal !== null ? currentVal : ''}"
               oninput="highlightScoreBtn(this, '${fieldName}')"
               required style="width:70px;padding:0.4rem;border:2px solid var(--border);border-radius:6px;
                               text-align:center;font-weight:700;font-size:1rem;">
@@ -828,26 +856,23 @@ function downloadRankingExcel() {
         </div>`;
     }
 
-    function highlightScoreBtn(inputEl, fieldName) {
+    function highlightScoreBtn(inputEl) {
       const val = parseFloat(inputEl.value);
       const widget = inputEl.closest('.score-widget');
       if (!widget) return;
       const btns = widget.querySelectorAll('.score-lvl-btn');
       btns.forEach(b => b.classList.remove('score-lvl-active'));
       const colors = { EXCELENTE:'#059669', BUENO:'#0284c7', REGULAR:'#d97706', MALO:'#dc2626' };
-      // find which level this value falls in by checking the range text
       btns.forEach(b => {
         const rangeText = b.querySelector('span').textContent;
         const [mn, mx] = rangeText.includes('–') ? rangeText.split('–').map(Number) : [Number(rangeText), Number(rangeText)];
+        const levelName = b.textContent.trim().split('\n')[0].trim();
+        const col = colors[levelName] || '#64748b';
         if (val >= mn && val <= mx) {
-          const levelName = b.textContent.trim().split('\n')[0].trim();
-          const col = colors[levelName] || '#64748b';
           b.classList.add('score-lvl-active');
           b.style.background = col;
           b.style.color = 'white';
         } else {
-          const levelName = b.textContent.trim().split('\n')[0].trim();
-          const col = colors[levelName] || '#64748b';
           b.style.background = 'white';
           b.style.color = col;
         }
@@ -911,7 +936,7 @@ function downloadRankingExcel() {
 
             <div class="form-group">
               <label class="form-label">Observaciones del evaluador</label>
-              <textarea class="form-textarea" name="comments" placeholder="Comentarios adicionales...">${review.comments || ''}</textarea>
+              <textarea class="form-textarea" name="comments" placeholder="Comentarios adicionales...">${escapeHtml(review.comments || '')}</textarea>
             </div>
 
             <div style="display:flex;gap:1rem;">
@@ -937,7 +962,7 @@ function downloadRankingExcel() {
         <div class="criterion-row"><span>C5. Utilidad / Aplicabilidad</span><strong>${review.c5Utility} / ${isInv ? '5' : '10'}</strong></div>
         <div class="score-display">Puntuación Total Fase 2: ${total.toFixed(2)} / 70</div>
         <div class="alert ${eligible ? 'alert-success' : 'alert-warning'}"><div>${eligible ? '✓ Trabajo elegible para premio' : `⚠️ No elegible (C3 < ${isInv ? '20' : '17'})`}</div></div>
-        ${review.comments ? `<div style="margin-top:1rem;"><strong>Observaciones:</strong><p style="margin-top:0.5rem;">${review.comments}</p></div>` : ''}
+        ${review.comments ? `<div style="margin-top:1rem;"><strong>Observaciones:</strong><p style="margin-top:0.5rem;">${escapeHtml(review.comments)}</p></div>` : ''}
         <div style="margin-top:1rem;"><button class="btn btn-secondary btn-small" onclick="editPhase2()">Editar Fase 2</button></div>
       </div>`;
     }
@@ -975,7 +1000,7 @@ function downloadRankingExcel() {
                 </div>`).join('')}
               <div class="form-group">
                 <label class="form-label">Comentarios sobre la presentación</label>
-                <textarea class="form-textarea" name="comments" placeholder="Observaciones sobre la defensa oral...">${review.comments||''}</textarea>
+                <textarea class="form-textarea" name="comments" placeholder="Observaciones sobre la defensa oral...">${escapeHtml(review.comments || '')}</textarea>
               </div>
               <div style="display:flex;gap:1rem;">
                 <button type="button" class="btn btn-secondary" onclick="doSavePhase3(true)" style="flex:1;">Guardar borrador</button>
@@ -994,7 +1019,7 @@ function downloadRankingExcel() {
         <div class="criterion-row"><span>C3. Ajuste al tiempo</span><strong>${review.c3TimeManagement} / 7</strong></div>
         <div class="criterion-row"><span>C4. Calidad del material visual</span><strong>${review.c4VisualQuality} / 7</strong></div>
         <div class="score-display">Puntuación Total Fase 3: ${total} / 30</div>
-        ${review.comments ? `<div style="margin-top:1rem;"><strong>Comentarios:</strong><p style="margin-top:0.5rem;">${review.comments}</p></div>` : ''}
+        ${review.comments ? `<div style="margin-top:1rem;"><strong>Comentarios:</strong><p style="margin-top:0.5rem;">${escapeHtml(review.comments)}</p></div>` : ''}
       </div>`;
     }
 
@@ -1002,10 +1027,13 @@ function downloadRankingExcel() {
     // EVENT LISTENERS
     // ============================================
     function attachEventListeners() {
-      // Enter en campos de login
       ['loginUsername','loginPassword'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+      });
+      ['currentPassword','newPassword'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') doChangePassword(); });
       });
 
       document.querySelectorAll('.tab').forEach(tab => {
@@ -1021,7 +1049,10 @@ function downloadRankingExcel() {
       const activeBtn = document.querySelector(`.tab[data-tab="${State.activeAdminTab || 'estadisticas'}"]`);
       if (activeBtn) activeBtn.click();
       const fm = document.getElementById('filterModality');
-      if (fm) ['filterModality','filterPresentation','filterEligibility'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', applyRankingFilters); });
+      if (fm) ['filterModality','filterPresentation','filterEligibility'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', applyRankingFilters);
+      });
     }
 
     function applyRankingFilters() {
@@ -1032,7 +1063,7 @@ function downloadRankingExcel() {
     }
 
     // ============================================
-    // AUTENTICACION
+    // AUTENTICACION CON SUPABASE AUTH
     // ============================================
     async function handleLogin(event) {
       if (event) event.preventDefault();
@@ -1049,10 +1080,8 @@ function downloadRankingExcel() {
       if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
 
       try {
-        console.log('doLogin: start, DB=', !!DB);
-
-        if (!DB) {
-          showError('Error: base de datos no cargada. Recarga la página.');
+        if (!supabaseClient) {
+          showError('No se pudo conectar con el servicio de autenticación. Recarga la página.');
           if (btn) { btn.disabled = false; btn.textContent = 'Iniciar sesión'; }
           return;
         }
@@ -1067,7 +1096,6 @@ function downloadRankingExcel() {
 
         const username = usernameEl.value.trim().toLowerCase();
         const password = passwordEl.value;
-        console.log('doLogin: username=', username, 'users=', DB.users ? DB.users.length : 'null');
 
         if (!username || !password) {
           showError('Introduce usuario y contraseña.');
@@ -1075,53 +1103,47 @@ function downloadRankingExcel() {
           return;
         }
 
-        const user = DB.users && DB.users.find(u => u.username === username);
-        console.log('doLogin: user found=', !!user, user ? user.role : '');
-        if (!user) { showError('Usuario o contraseña incorrectos'); if (btn) { btn.disabled = false; btn.textContent = 'Iniciar sesión'; } return; }
-        if (!user.active) { showError('La cuenta está desactivada. Contacta al administrador.'); if (btn) { btn.disabled = false; btn.textContent = 'Iniciar sesión'; } return; }
+        const { data: authData, error: authErr } = await supabaseClient.auth.signInWithPassword({
+          email: usernameToEmail(username),
+          password
+        });
 
-        const hashes = await allHashes(password);
-        console.log('doLogin: hashes=', hashes.map(h=>h.substring(0,12)+'...'), 'stored=', (user.passwordHash||'').substring(0,12)+'...');
-
-        const matchedHash = hashes.find(h => h === user.passwordHash);
-
-        // Si el admin no tiene hash guardado o no coincide con nada, auto-resetear
-        if (!user.passwordHash && user.username === 'admin') {
-          console.warn('Admin sin hash — asignando hash actual');
-          user.passwordHash = hashes[0];
-          saveDB();
+        if (authErr || !authData?.user) {
+          showError('Usuario o contraseña incorrectos.');
+          if (btn) { btn.disabled = false; btn.textContent = 'Iniciar sesión'; }
+          return;
         }
 
-        if (!matchedHash) {
-          // Intentar reset automático solo si es el admin por defecto con contraseña admin123
-          if (user.username === 'admin' && (password === 'admin123')) {
-            console.warn('Admin hash obsoleto — reescribiendo con método actual');
-            user.passwordHash = hashes[0];
-            user.active = true;
-            saveDB();
-          } else {
-            showError('Usuario o contraseña incorrectos');
-            if (btn) { btn.disabled = false; btn.textContent = 'Iniciar sesión'; }
-            return;
-          }
-        } else if (matchedHash !== hashes[0]) {
-          // Hash correcto pero con método antiguo — actualizar al método actual
-          console.log('doLogin: actualizando hash a método actual');
-          user.passwordHash = hashes[0];
-          saveDB();
+        const profile = await fetchMyProfile(authData.user.id);
+        if (!profile || !profile.active) {
+          await supabaseClient.auth.signOut();
+          showError('La cuenta está desactivada o no autorizada. Contacta con la administradora.');
+          if (btn) { btn.disabled = false; btn.textContent = 'Iniciar sesión'; }
+          return;
         }
 
-        // LOGIN CORRECTO
-     State.currentUser = user;
+        // Registrar acceso autenticado (no bloqueante)
+        try {
+          const loginRecord = {
+            id: 'login-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            username: profile.username,
+            success: true,
+            timestamp: new Date().toISOString()
+          };
+          await supabaseClient.from('login_attempts').insert(loginRecord);
+        } catch (logErr) {
+          console.warn('No se pudo registrar login_attempt:', logErr.message);
+        }
+
+        State.currentUser = profile;
         State.currentView = 'dashboard';
-        if (!DB.loginAttempts) DB.loginAttempts = [];
-        const loginRecord = { id: 'login-' + Date.now() + '-' + Math.random().toString(36).slice(2,7), timestamp: new Date(), username, success: true };
-        DB.loginAttempts.push(loginRecord);
-        saveDB();
-        await sbUpsert('login_attempts', { id: loginRecord.id, username: loginRecord.username, success: loginRecord.success, timestamp: loginRecord.timestamp });
-        console.log('doLogin: success, rendering dashboard');
-        render();
+        State.selectedWork = null;
 
+        if (!profile.forcePasswordChange) {
+          await loadAuthenticatedData(profile);
+        }
+
+        render();
       } catch (e) {
         console.error('doLogin exception:', e);
         showError('Error inesperado: ' + (e.message || e));
@@ -1146,64 +1168,133 @@ function downloadRankingExcel() {
       try {
         const currentEl = document.getElementById('currentPassword');
         const newEl = document.getElementById('newPassword');
-        if (!currentEl || !newEl) { showErr('Error interno: campos no encontrados.'); if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; } return; }
+        if (!currentEl || !newEl) {
+          showErr('Error interno: campos no encontrados.');
+          if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; }
+          return;
+        }
 
         const current = currentEl.value;
         const neu = newEl.value;
 
-        if (!current) { showErr('Introduce tu contraseña actual.'); if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; } return; }
-        if (neu.length < 6) { showErr('La nueva contraseña debe tener al menos 6 caracteres.'); if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; } return; }
+        if (!current) {
+          showErr('Introduce tu contraseña actual.');
+          if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; }
+          return;
+        }
+        if (neu.length < MIN_PASSWORD_LENGTH) {
+          showErr(`La nueva contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+          if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; }
+          return;
+        }
+        if (neu === current) {
+          showErr('La nueva contraseña debe ser diferente a la actual.');
+          if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; }
+          return;
+        }
 
-        const currHashes = await allHashes(current);
-        console.log('changePwd: hashes=', currHashes.map(h=>h.substring(0,12)), 'stored=', (State.currentUser.passwordHash||'').substring(0,12));
-
-        if (!currHashes.find(h => h === State.currentUser.passwordHash)) {
+        // Verificar la contraseña actual antes de cambiarla
+        const { error: verifyErr } = await supabaseClient.auth.signInWithPassword({
+          email: usernameToEmail(State.currentUser.username),
+          password: current
+        });
+        if (verifyErr) {
           showErr('La contraseña actual no coincide.');
           if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; }
           return;
         }
 
-        const newHash = await hashPassword(neu);
-
-        // Actualizar en memoria — State.currentUser ES la misma referencia que en DB.users
-        State.currentUser.passwordHash = newHash;
-        State.currentUser.forcePasswordChange = false;
-
-        // Asegurarse también en DB.users por si acaso
-        const userInDB = DB.users.find(u => u.id === State.currentUser.id);
-        if (userInDB) {
-          userInDB.passwordHash = newHash;
-          userInDB.forcePasswordChange = false;
+        const { error: updAuthErr } = await supabaseClient.auth.updateUser({ password: neu });
+        if (updAuthErr) {
+          showErr('No se pudo actualizar la contraseña: ' + updAuthErr.message);
+          if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; }
+          return;
         }
 
-        console.log('changePwd: forcePasswordChange now=', State.currentUser.forcePasswordChange);
+        const { error: updProfileErr } = await supabaseClient
+          .from('users')
+          .update({ force_password_change: false })
+          .eq('id', State.currentUser.id);
+        if (updProfileErr) {
+          throw new Error('Contraseña cambiada, pero error actualizando perfil: ' + updProfileErr.message);
+        }
 
-        saveDB();
-        await sbUpsert('users', { id:State.currentUser.id, username:State.currentUser.username, password_hash:newHash, full_name:State.currentUser.fullName, role:State.currentUser.role, active:State.currentUser.active, force_password_change:false });
-
-        alert('Contraseña cambiada correctamente. ¡Bienvenido!');
+        State.currentUser.forcePasswordChange = false;
+        await loadAuthenticatedData(State.currentUser);
+        alert('Contraseña cambiada correctamente. ¡Bienvenido/a!');
         render();
-
-      } catch(e) {
+      } catch (e) {
         console.error('doChangePassword error:', e);
         showErr('Error inesperado: ' + (e.message || e));
         if (btn) { btn.disabled = false; btn.textContent = 'Actualizar contraseña'; }
       }
     }
 
-    function logout() { State.currentUser = null; State.currentView = 'login'; State.selectedWork = null; render(); }
+    async function logout() {
+      try {
+        if (supabaseClient) await supabaseClient.auth.signOut();
+      } catch (e) {
+        console.warn('Error en signOut:', e.message);
+      }
+      DB = createEmptyDB();
+      State.currentUser = null;
+      State.currentView = 'login';
+      State.selectedWork = null;
+      State.editPhase2 = false;
+      State.editPhase3 = false;
+      render();
+    }
+
     function editPhase2() { State.editPhase2 = true; State.editPhase3 = false; render(); }
     function editPhase3() { State.editPhase3 = true; render(); }
     function cancelEditPhase2() { State.editPhase2 = false; render(); }
     function cancelEditPhase3() { State.editPhase3 = false; render(); }
+
     function selectWork(workId) {
-      if (State.currentUser.role === 'evaluador' && !DB.assignments.some(a => a.workId === workId && a.evaluatorId === State.currentUser.id)) { alert('No tienes permiso para acceder a ese trabajo.'); return; }
+      if (State.currentUser.role === 'evaluador' && !DB.assignments.some(a => a.workId === workId && a.evaluatorId === State.currentUser.id)) {
+        alert('No tienes permiso para acceder a ese trabajo.');
+        return;
+      }
       State.selectedWork = DB.works.find(w => w.id === workId);
-      State.editPhase2 = false; State.editPhase3 = false;
+      State.editPhase2 = false;
+      State.editPhase3 = false;
       render();
     }
     function backToWorksList() { State.selectedWork = null; render(); }
 
+    // ============================================
+    // DESCARGA SEGURA DE ARCHIVOS PRIVADOS (SIGNED URL)
+    // ============================================
+    async function downloadWorkFile(workId) {
+      try {
+        const work = DB.works.find(w => w.id === workId);
+        if (!work || !work.filePath) {
+          alert('Este trabajo no tiene archivo adjunto.');
+          return;
+        }
+        const { data, error } = await supabaseClient.storage
+          .from('work-files')
+          .createSignedUrl(work.filePath, 120, { download: work.fileName || true });
+        if (error || !data?.signedUrl) {
+          throw new Error(error ? error.message : 'No se pudo generar el enlace seguro de descarga.');
+        }
+        const a = document.createElement('a');
+        a.href = data.signedUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        if (work.fileName) a.download = work.fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch (e) {
+        console.error('downloadWorkFile error:', e);
+        alert('Error al descargar el archivo: ' + e.message);
+      }
+    }
+
+    // ============================================
+    // EVALUACIONES (FASE 1, 2, 3)
+    // ============================================
     function savePhase1(event) { if (event) event.preventDefault(); doSavePhase1(); }
 
     async function doSavePhase1() {
@@ -1216,15 +1307,33 @@ function downloadRankingExcel() {
         if (!q1el || !q2el || !q3el) { alert('Por favor responde todas las preguntas.'); return; }
         const q1 = q1el.value === 'true', q2 = q2el.value === 'true', q3 = q3el.value === 'true';
         const passed = q1 && q2 && q3;
-       const existingP1 = DB.phase1Reviews.find(r => r.workId === State.selectedWork.id && r.evaluatorId === State.currentUser.id);
-        const p1 = { id: existingP1 ? existingP1.id : ('phase1-' + Date.now()), workId: State.selectedWork.id, evaluatorId: State.currentUser.id, q1TitleSpecific: q1, q2ApplicableField: q2, q3StructureNorms: q3, passed, comments: commentsEl ? commentsEl.value : '', createdAt: new Date() };
+        const existingP1 = DB.phase1Reviews.find(r => r.workId === State.selectedWork.id && r.evaluatorId === State.currentUser.id);
+        const p1 = {
+          id: existingP1 ? existingP1.id : ('phase1-' + Date.now()),
+          workId: State.selectedWork.id,
+          evaluatorId: State.currentUser.id,
+          q1TitleSpecific: q1,
+          q2ApplicableField: q2,
+          q3StructureNorms: q3,
+          passed,
+          comments: commentsEl ? commentsEl.value : '',
+          createdAt: new Date()
+        };
+        await sbUpsert('phase1_reviews', {
+          id: p1.id,
+          work_id: p1.workId,
+          evaluator_id: p1.evaluatorId,
+          q1_title_specific: q1,
+          q2_applicable_field: q2,
+          q3_structure_norms: q3,
+          passed,
+          comments: p1.comments
+        });
         if (existingP1) { const i = DB.phase1Reviews.indexOf(existingP1); DB.phase1Reviews.splice(i, 1); }
         DB.phase1Reviews.push(p1);
-        saveDB();
-        await sbUpsert('phase1_reviews', { id:p1.id, work_id:p1.workId, evaluator_id:p1.evaluatorId, q1_title_specific:q1, q2_applicable_field:q2, q3_structure_norms:q3, passed, comments:p1.comments });
         alert(passed ? '✓ Fase 1 completada. Puedes proceder con la evaluación científica.' : '⚠️ No cumple los criterios iniciales de Fase 1. Puedes continuar igualmente con la evaluación científica.');
         render();
-      } catch(e) { console.error('doSavePhase1 error:', e); alert('Error: ' + e.message); }
+      } catch (e) { console.error('doSavePhase1 error:', e); alert('Error: ' + e.message); }
     }
 
     function savePhase2(event, isDraft) { if (event) event.preventDefault(); doSavePhase2(isDraft); }
@@ -1241,37 +1350,60 @@ function downloadRankingExcel() {
         if (!form) { alert('Error: formulario no encontrado.'); return; }
         const work = State.selectedWork;
         const isInv = work.modality === 'investigacion';
-       const existingP2Idx = DB.phase2Reviews.findIndex(r => r.workId === work.id && r.evaluatorId === State.currentUser.id);
+        const existingP2Idx = DB.phase2Reviews.findIndex(r => r.workId === work.id && r.evaluatorId === State.currentUser.id);
         const existingP2Id = existingP2Idx !== -1 ? DB.phase2Reviews[existingP2Idx].id : null;
         const review = {
-          id: existingP2Id || ('phase2-' + Date.now()), workId: work.id, evaluatorId: State.currentUser.id,
+          id: existingP2Id || ('phase2-' + Date.now()),
+          workId: work.id,
+          evaluatorId: State.currentUser.id,
           modality: work.modality,
-          c1Innovation: parseFloat(getVal(form,'c1Innovation')),
-          c2Objectives: parseFloat(getVal(form,'c2Objectives')),
-          c4Results: parseFloat(getVal(form,'c4Results')),
-          c5Utility: parseFloat(getVal(form,'c5Utility')),
-          comments: getVal(form,'comments'),
-          isDraft, createdAt: new Date(), updatedAt: new Date()
+          c1Innovation: parseFloat(getVal(form, 'c1Innovation')),
+          c2Objectives: parseFloat(getVal(form, 'c2Objectives')),
+          c4Results: parseFloat(getVal(form, 'c4Results')),
+          c5Utility: parseFloat(getVal(form, 'c5Utility')),
+          comments: getVal(form, 'comments'),
+          isDraft,
+          createdAt: new Date(),
+          updatedAt: new Date()
         };
         if (isInv) {
-          review.c3Design = parseFloat(getVal(form,'c3Design'));
-          review.c3Sample = parseFloat(getVal(form,'c3Sample'));
-          review.c3Measurement = parseFloat(getVal(form,'c3Measurement'));
-          review.c3Analysis = parseFloat(getVal(form,'c3Analysis'));
+          review.c3Design = parseFloat(getVal(form, 'c3Design'));
+          review.c3Sample = parseFloat(getVal(form, 'c3Sample'));
+          review.c3Measurement = parseFloat(getVal(form, 'c3Measurement'));
+          review.c3Analysis = parseFloat(getVal(form, 'c3Analysis'));
         } else {
-          review.c3Description = parseFloat(getVal(form,'c3Description'));
-          review.c3Selection = parseFloat(getVal(form,'c3Selection'));
-          review.c3Intervention = parseFloat(getVal(form,'c3Intervention'));
-          review.c3Indicators = parseFloat(getVal(form,'c3Indicators'));
+          review.c3Description = parseFloat(getVal(form, 'c3Description'));
+          review.c3Selection = parseFloat(getVal(form, 'c3Selection'));
+          review.c3Intervention = parseFloat(getVal(form, 'c3Intervention'));
+          review.c3Indicators = parseFloat(getVal(form, 'c3Indicators'));
         }
-       if (existingP2Idx !== -1) DB.phase2Reviews.splice(existingP2Idx, 1);
+        await sbUpsert('phase2_reviews', {
+          id: review.id,
+          work_id: review.workId,
+          evaluator_id: review.evaluatorId,
+          modality: review.modality,
+          c1_innovation: review.c1Innovation,
+          c2_objectives: review.c2Objectives,
+          c3_design: review.c3Design ?? null,
+          c3_sample: review.c3Sample ?? null,
+          c3_measurement: review.c3Measurement ?? null,
+          c3_analysis: review.c3Analysis ?? null,
+          c3_description: review.c3Description ?? null,
+          c3_selection: review.c3Selection ?? null,
+          c3_intervention: review.c3Intervention ?? null,
+          c3_indicators: review.c3Indicators ?? null,
+          c4_results: review.c4Results,
+          c5_utility: review.c5Utility,
+          comments: review.comments,
+          is_draft: isDraft,
+          updated_at: new Date().toISOString()
+        });
+        if (existingP2Idx !== -1) DB.phase2Reviews.splice(existingP2Idx, 1);
         DB.phase2Reviews.push(review);
-        saveDB();
-        await sbUpsert('phase2_reviews', { id:review.id, work_id:review.workId, evaluator_id:review.evaluatorId, modality:review.modality, c1_innovation:review.c1Innovation, c2_objectives:review.c2Objectives, c3_design:review.c3Design||null, c3_sample:review.c3Sample||null, c3_measurement:review.c3Measurement||null, c3_analysis:review.c3Analysis||null, c3_description:review.c3Description||null, c3_selection:review.c3Selection||null, c3_intervention:review.c3Intervention||null, c3_indicators:review.c3Indicators||null, c4_results:review.c4Results, c5_utility:review.c5Utility, comments:review.comments, is_draft:isDraft });
         if (isDraft) alert('✓ Borrador guardado correctamente.');
         else { const { eligible } = calculatePhase2Score(review); alert(`✓ Evaluación Fase 2 enviada.\n${eligible ? 'El trabajo es elegible para premio.' : 'No alcanza el umbral metodológico.'}`); }
         render();
-      } catch(e) { console.error('doSavePhase2 error:', e); alert('Error: ' + e.message); }
+      } catch (e) { console.error('doSavePhase2 error:', e); alert('Error: ' + e.message); }
     }
 
     function savePhase3(event, isDraft) { if (event) event.preventDefault(); doSavePhase3(isDraft); }
@@ -1282,29 +1414,43 @@ function downloadRankingExcel() {
         const form = document.getElementById('phase3Form');
         if (!form) { alert('Error: formulario no encontrado.'); return; }
         const work = State.selectedWork;
-       const existingP3Idx = DB.phase3Reviews.findIndex(r => r.workId === work.id && r.evaluatorId === State.currentUser.id);
+        const existingP3Idx = DB.phase3Reviews.findIndex(r => r.workId === work.id && r.evaluatorId === State.currentUser.id);
         const existingP3Id = existingP3Idx !== -1 ? DB.phase3Reviews[existingP3Idx].id : null;
         const review = {
-          id: existingP3Id || ('phase3-' + Date.now()), workId: work.id, evaluatorId: State.currentUser.id,
-          c1Clarity: parseFloat(getVal(form,'c1Clarity')),
-          c2Mastery: parseFloat(getVal(form,'c2Mastery')),
-          c3TimeManagement: parseFloat(getVal(form,'c3TimeManagement')),
-          c4VisualQuality: parseFloat(getVal(form,'c4VisualQuality')),
-          comments: getVal(form,'comments'),
-          isDraft, createdAt: new Date(), updatedAt: new Date()
+          id: existingP3Id || ('phase3-' + Date.now()),
+          workId: work.id,
+          evaluatorId: State.currentUser.id,
+          c1Clarity: parseFloat(getVal(form, 'c1Clarity')),
+          c2Mastery: parseFloat(getVal(form, 'c2Mastery')),
+          c3TimeManagement: parseFloat(getVal(form, 'c3TimeManagement')),
+          c4VisualQuality: parseFloat(getVal(form, 'c4VisualQuality')),
+          comments: getVal(form, 'comments'),
+          isDraft,
+          createdAt: new Date(),
+          updatedAt: new Date()
         };
+        await sbUpsert('phase3_reviews', {
+          id: review.id,
+          work_id: review.workId,
+          evaluator_id: review.evaluatorId,
+          c1_clarity: review.c1Clarity,
+          c2_mastery: review.c2Mastery,
+          c3_time_management: review.c3TimeManagement,
+          c4_visual_quality: review.c4VisualQuality,
+          comments: review.comments,
+          is_draft: isDraft,
+          updated_at: new Date().toISOString()
+        });
         if (existingP3Idx !== -1) DB.phase3Reviews.splice(existingP3Idx, 1);
         DB.phase3Reviews.push(review);
-        saveDB();
-        await sbUpsert('phase3_reviews', { id:review.id, work_id:review.workId, evaluator_id:review.evaluatorId, c1_clarity:review.c1Clarity, c2_mastery:review.c2Mastery, c3_time_management:review.c3TimeManagement, c4_visual_quality:review.c4VisualQuality, comments:review.comments, is_draft:isDraft });
         if (isDraft) alert('✓ Borrador Fase 3 guardado.');
         else alert(`✓ Evaluación Fase 3 completada. Puntuación: ${calculatePhase3Score(review)}/30`);
         render();
-      } catch(e) { console.error('doSavePhase3 error:', e); alert('Error: ' + e.message); }
+      } catch (e) { console.error('doSavePhase3 error:', e); alert('Error: ' + e.message); }
     }
 
     // ============================================
-    // GESTION DE USUARIOS
+    // GESTION DE USUARIOS (VIA EDGE FUNCTION ADMIN)
     // ============================================
     function showCreateUserForm() {
       editingUserId = null;
@@ -1358,97 +1504,102 @@ function downloadRankingExcel() {
         else alert(msg);
       };
       const btn = document.getElementById('userFormSubmitBtn');
+      const userId = (document.getElementById('userId').value || '').trim();
+      const resetBtn = () => { if (btn) { btn.disabled = false; btn.textContent = userId ? 'Guardar cambios' : 'Crear'; } };
       if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
 
       try {
-        const userId = (document.getElementById('userId').value || '').trim();
         const fullName = (document.getElementById('userFullName').value || '').trim();
         const username = (document.getElementById('userUsername').value || '').trim().toLowerCase();
         const role = document.getElementById('userRole').value;
         const password = (document.getElementById('userPassword').value || '').trim();
 
-        if (!fullName) { showErr('El nombre completo es obligatorio.'); if (btn) { btn.disabled = false; btn.textContent = userId ? 'Guardar cambios' : 'Crear'; } return; }
-        if (!username) { showErr('El nombre de usuario es obligatorio.'); if (btn) { btn.disabled = false; btn.textContent = userId ? 'Guardar cambios' : 'Crear'; } return; }
-        if (!/^[a-z0-9]+$/.test(username)) { showErr('El usuario solo puede contener letras minúsculas y números.'); if (btn) { btn.disabled = false; btn.textContent = userId ? 'Guardar cambios' : 'Crear'; } return; }
+        if (!fullName) { showErr('El nombre completo es obligatorio.'); resetBtn(); return; }
+        if (!username) { showErr('El nombre de usuario es obligatorio.'); resetBtn(); return; }
+        if (!/^[a-z0-9._-]{3,32}$/.test(username)) { showErr('El usuario debe tener entre 3 y 32 caracteres (minúsculas, números, . _ -).'); resetBtn(); return; }
 
         if (!userId) {
-          // CREAR
-          if (!password) { showErr('La contraseña es obligatoria para nuevos usuarios.'); if (btn) { btn.disabled = false; btn.textContent = 'Crear'; } return; }
-          if (password.length < 6) { showErr('La contraseña debe tener al menos 6 caracteres.'); if (btn) { btn.disabled = false; btn.textContent = 'Crear'; } return; }
-          if (DB.users.find(u => u.username === username)) { showErr('Ya existe un usuario con ese nombre de usuario.'); if (btn) { btn.disabled = false; btn.textContent = 'Crear'; } return; }
+          if (!password) { showErr('La contraseña es obligatoria para nuevos usuarios.'); resetBtn(); return; }
+          if (password.length < MIN_PASSWORD_LENGTH) { showErr(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`); resetBtn(); return; }
 
-          const newUser = { id: 'user-' + Date.now(), username, passwordHash: await hashPassword(password), fullName, role, active: true, forcePasswordChange: true };
-          DB.users.push(newUser);
-          saveDB();
-          await sbUpsert('users', { id:newUser.id, username:newUser.username, password_hash:newUser.passwordHash, full_name:newUser.fullName, role:newUser.role, active:true, force_password_change:true });
+          const res = await callAdminUsers({ action: 'create_user', username, fullName, password, role });
+          DB.users.push(mapUser(res.user));
           alert('Usuario creado correctamente: ' + username);
         } else {
-          // EDITAR
-          const user = DB.users.find(u => u.id === userId);
-          if (!user) { showErr('Usuario no encontrado.'); if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; } return; }
-          user.fullName = fullName;
-          user.role = role;
-          if (password) {
-            if (password.length < 6) { showErr('La nueva contraseña debe tener al menos 6 caracteres.'); if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; } return; }
-            user.passwordHash = await hashPassword(password);
-            user.forcePasswordChange = true;
-          }
-          saveDB();
-          await sbUpsert('users', { id:user.id, username:user.username, password_hash:user.passwordHash, full_name:user.fullName, role:user.role, active:user.active, force_password_change:user.forcePasswordChange });
+          if (password && password.length < MIN_PASSWORD_LENGTH) { showErr(`La nueva contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`); resetBtn(); return; }
+          const res = await callAdminUsers({ action: 'update_user', userId, fullName, role, password: password || undefined });
+          const idx = DB.users.findIndex(u => u.id === userId);
+          if (idx !== -1) DB.users[idx] = mapUser(res.user);
           alert('Usuario actualizado correctamente.');
         }
 
         hideUserForm();
         render();
-
-      } catch(e) {
+      } catch (e) {
         console.error('doSaveUser error:', e);
-        showErr('Error inesperado: ' + (e.message || e));
-        if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; }
+        showErr('Error: ' + (e.message || e));
+        resetBtn();
       }
     }
 
     async function deleteUser(userId) {
-      if (!confirm('¿Eliminar este usuario? Esta acción no se puede deshacer.')) return;
-      const idx = DB.users.findIndex(u => u.id === userId);
-      if (idx === -1) { alert('Usuario no encontrado.'); return; }
-      const user = DB.users[idx];
-      if (DB.assignments.some(a => a.evaluatorId === userId)) { alert('No se puede eliminar: tiene trabajos asignados.'); return; }
-      if (user.role === 'admin' && user.active && DB.users.filter(u => u.role === 'admin' && u.active && u.id !== userId).length === 0) { alert('No se puede eliminar: debe existir al menos un administrador activo.'); return; }
-      DB.users.splice(idx, 1); saveDB(); await sbDelete('users', userId); alert('Usuario eliminado.'); render();
+      if (!confirm('¿Eliminar este usuario permanentemente? Esta acción no se puede deshacer.')) return;
+      try {
+        await callAdminUsers({ action: 'delete_user', userId });
+        DB.users = DB.users.filter(u => u.id !== userId);
+        alert('Usuario eliminado.');
+        render();
+      } catch (e) {
+        alert('Error: ' + e.message);
+      }
     }
 
     async function resetPassword(userId) {
       const user = DB.users.find(u => u.id === userId);
       if (!user) return;
-      const newPwd = prompt('Nueva contraseña para ' + user.username + ':');
+      const newPwd = prompt(`Nueva contraseña temporal para ${user.username} (mínimo ${MIN_PASSWORD_LENGTH} caracteres):`);
       if (!newPwd) return;
-      user.passwordHash = await hashPassword(newPwd);
-      user.forcePasswordChange = true;
-      saveDB();
-      await sbUpsert('users', { id:user.id, username:user.username, password_hash:user.passwordHash, full_name:user.fullName, role:user.role, active:user.active, force_password_change:true });
-      alert('Contraseña restablecida. El usuario deberá cambiarla al próximo acceso.'); render();
+      if (newPwd.length < MIN_PASSWORD_LENGTH) {
+        alert(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+        return;
+      }
+      try {
+        const res = await callAdminUsers({ action: 'reset_password', userId, password: newPwd });
+        const idx = DB.users.findIndex(u => u.id === userId);
+        if (idx !== -1) DB.users[idx] = mapUser(res.user);
+        alert('Contraseña restablecida. El usuario deberá cambiarla en su próximo acceso.');
+        render();
+      } catch (e) {
+        alert('Error: ' + e.message);
+      }
     }
 
-   async function toggleActive(userId) {
-      const user = DB.users.find(u => u.id === userId);
-      if (!user) return;
-      if (user.role === 'admin' && user.active && DB.users.filter(u => u.role === 'admin' && u.active && u.id !== userId).length === 0) { alert('No se puede desactivar al único administrador activo.'); return; }
-      user.active = !user.active;
-      saveDB();
-      await sbUpsert('users', { id:user.id, username:user.username, password_hash:user.passwordHash, full_name:user.fullName, role:user.role, active:user.active, force_password_change:user.forcePasswordChange });
-      render();
+    async function toggleActive(userId) {
+      try {
+        const res = await callAdminUsers({ action: 'toggle_active', userId });
+        const idx = DB.users.findIndex(u => u.id === userId);
+        if (idx !== -1) DB.users[idx] = mapUser(res.user);
+        render();
+      } catch (e) {
+        alert('Error: ' + e.message);
+      }
     }
 
-async function assignUserToAllWorks(userId) {
+    async function assignUserToAllWorks(userId) {
       if (!confirm('¿Asignar este evaluador a todos los trabajos?')) return;
-      const nuevas = DB.works.filter(w => !DB.assignments.some(a => a.workId === w.id && a.evaluatorId === userId))
-        .map(w => ({ id: 'assign-' + Date.now() + '-' + w.id, workId: w.id, evaluatorId: userId }));
-      nuevas.forEach(a => DB.assignments.push(a));
-      saveDB();
-      for (const a of nuevas) { await sbUpsert('assignments', { id:a.id, work_id:a.workId, evaluator_id:a.evaluatorId }); }
-      alert('Evaluador asignado a todos los trabajos.');
-      render();
+      try {
+        const nuevas = DB.works
+          .filter(w => !DB.assignments.some(a => a.workId === w.id && a.evaluatorId === userId))
+          .map(w => ({ id: 'assign-' + Date.now() + '-' + w.id, workId: w.id, evaluatorId: userId }));
+        for (const a of nuevas) {
+          await sbUpsert('assignments', { id: a.id, work_id: a.workId, evaluator_id: a.evaluatorId });
+          DB.assignments.push(a);
+        }
+        alert('Evaluador asignado a todos los trabajos.');
+        render();
+      } catch (e) {
+        alert('Error asignando trabajos: ' + e.message);
+      }
     }
 
     // ============================================
@@ -1465,6 +1616,8 @@ async function assignUserToAllWorks(userId) {
       document.getElementById('workModality').value = 'investigacion';
       document.getElementById('workPresentationType').value = 'oral';
       document.getElementById('workAbstract').value = '';
+      const fileEl = document.getElementById('workFile');
+      if (fileEl) fileEl.value = '';
       document.getElementById('workFormSubmitBtn').textContent = 'Guardar';
       const err = document.getElementById('workFormError');
       if (err) { err.style.display = 'none'; err.textContent = ''; }
@@ -1475,28 +1628,32 @@ async function assignUserToAllWorks(userId) {
       const c = document.getElementById('workFormContainer');
       if (c) c.classList.add('hidden');
     }
-async function deleteWork(workId) {
-  if (!confirm('¿Seguro que quieres eliminar este trabajo? Se borrarán también sus asignaciones y evaluaciones.')) return;
-  try {
-    if (supabaseClient) {
-      await supabaseClient.from('phase1_reviews').delete().eq('work_id', workId);
-      await supabaseClient.from('phase2_reviews').delete().eq('work_id', workId);
-      await supabaseClient.from('phase3_reviews').delete().eq('work_id', workId);
-      await supabaseClient.from('assignments').delete().eq('work_id', workId);
-      await supabaseClient.from('works').delete().eq('id', workId);
+
+    async function deleteWork(workId) {
+      if (!confirm('¿Seguro que quieres eliminar este trabajo? Se borrarán también sus asignaciones, evaluaciones y archivo adjunto.')) return;
+      try {
+        const work = DB.works.find(w => w.id === workId);
+        await supabaseClient.from('phase1_reviews').delete().eq('work_id', workId);
+        await supabaseClient.from('phase2_reviews').delete().eq('work_id', workId);
+        await supabaseClient.from('phase3_reviews').delete().eq('work_id', workId);
+        await supabaseClient.from('assignments').delete().eq('work_id', workId);
+        const { error: delWorkErr } = await supabaseClient.from('works').delete().eq('id', workId);
+        if (delWorkErr) throw delWorkErr;
+        if (work && work.filePath) {
+          await supabaseClient.storage.from('work-files').remove([work.filePath]);
+        }
+        DB.works = DB.works.filter(w => w.id !== workId);
+        DB.assignments = DB.assignments.filter(a => a.workId !== workId);
+        DB.phase1Reviews = DB.phase1Reviews.filter(r => r.workId !== workId);
+        DB.phase2Reviews = DB.phase2Reviews.filter(r => r.workId !== workId);
+        DB.phase3Reviews = DB.phase3Reviews.filter(r => r.workId !== workId);
+        alert('Trabajo eliminado correctamente.');
+        render();
+      } catch (e) {
+        alert('Error al eliminar: ' + e.message);
+      }
     }
-    DB.works = DB.works.filter(w => w.id !== workId);
-    DB.assignments = DB.assignments.filter(a => a.workId !== workId);
-    DB.phase1Reviews = (DB.phase1Reviews||[]).filter(r => r.workId !== workId);
-    DB.phase2Reviews = (DB.phase2Reviews||[]).filter(r => r.workId !== workId);
-    DB.phase3Reviews = (DB.phase3Reviews||[]).filter(r => r.workId !== workId);
-    saveDB();
-    alert('Trabajo eliminado correctamente.');
-    render();
-  } catch(e) {
-    alert('Error al eliminar: ' + e.message);
-  }
-}
+
     function showEditWorkForm(workId) {
       const work = DB.works.find(w => w.id === workId);
       if (!work) return;
@@ -1525,10 +1682,11 @@ async function deleteWork(workId) {
         else alert(msg);
       };
       const btn = document.getElementById('workFormSubmitBtn');
+      const workId = (document.getElementById('workId').value || '').trim();
+      const resetBtn = () => { if (btn) { btn.disabled = false; btn.textContent = workId ? 'Actualizar' : 'Guardar'; } };
       if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
 
       try {
-        const workId = (document.getElementById('workId').value || '').trim();
         const code = (document.getElementById('workCode').value || '').trim();
         const title = (document.getElementById('workTitle').value || '').trim();
         const authors = (document.getElementById('workAuthors').value || '').trim();
@@ -1538,66 +1696,105 @@ async function deleteWork(workId) {
         const abstract = (document.getElementById('workAbstract').value || '').trim();
         const fileInput = document.getElementById('workFile');
 
-        if (!code) { showErr('El código es obligatorio.'); if (btn) { btn.disabled = false; btn.textContent = workId ? 'Actualizar' : 'Guardar'; } return; }
-        if (!title) { showErr('El título es obligatorio.'); if (btn) { btn.disabled = false; btn.textContent = workId ? 'Actualizar' : 'Guardar'; } return; }
+        if (!code) { showErr('El código es obligatorio.'); resetBtn(); return; }
+        if (!title) { showErr('El título es obligatorio.'); resetBtn(); return; }
 
-        // Leer archivo si hay uno
-              let fileUrl = null;
-        let fileName = null;
+        let uploadedFilePath = null;
+        let uploadedFileName = null;
         if (fileInput && fileInput.files && fileInput.files.length > 0) {
           const file = fileInput.files[0];
-          fileName = file.name;
-          const filePath = `work-${Date.now()}/${file.name}`;
-          console.log('Subiendo archivo:', fileName, '- tamaño:', (file.size/1024/1024).toFixed(2), 'MB - tipo:', file.type);
+          const safeName = sanitizeFileName(file.name);
+          uploadedFileName = safeName;
+          const objectPath = `work-${Date.now()}/${safeName}`;
           const { error: uploadError } = await supabaseClient.storage
             .from('work-files')
-            .upload(filePath, file, { upsert: true });
-          if (!uploadError) {
-            const { data: urlData } = supabaseClient.storage
-              .from('work-files')
-              .getPublicUrl(filePath);
-            fileUrl = urlData.publicUrl;
-            console.log('Archivo subido correctamente:', fileUrl);
-          } else {
-            console.error('Error subiendo archivo:', uploadError.message);
-            showErr('⚠️ El archivo NO se ha guardado: ' + uploadError.message + '\n\nEl resto del trabajo sí se ha guardado, pero tendrás que volver a intentar adjuntar el archivo.');
+            .upload(objectPath, file, { upsert: true });
+          if (uploadError) {
+            showErr('No se pudo subir el archivo: ' + uploadError.message);
+            resetBtn();
+            return;
           }
+          uploadedFilePath = objectPath;
         }
 
         if (!workId) {
-          // CREAR
           if (DB.works.find(w => w.code === code)) {
             showErr('Ya existe un trabajo con ese código.');
-            if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; }
+            resetBtn();
             return;
           }
-        const newWork = { id: 'work-' + Date.now(), code, title, authors, institution, modality, presentationType, abstract, fileUrl: fileUrl, fileName: fileName, status: 'pendiente', internalNotes: '', createdAt: new Date() };
+          const newWork = {
+            id: 'work-' + Date.now(),
+            code,
+            title,
+            authors,
+            institution,
+            modality,
+            presentationType,
+            abstract,
+            filePath: uploadedFilePath,
+            fileName: uploadedFileName,
+            status: 'pendiente',
+            internalNotes: '',
+            createdAt: new Date()
+          };
+          await sbUpsert('works', {
+            id: newWork.id,
+            code,
+            title,
+            authors,
+            institution,
+            modality,
+            presentation_type: presentationType,
+            abstract,
+            status: 'pendiente',
+            internal_notes: '',
+            file_url: null,
+            file_path: uploadedFilePath,
+            file_name: uploadedFileName
+          });
           DB.works.push(newWork);
-          saveDB();
-          try {
-            await sbUpsert('works', { id:newWork.id, code, title, authors, institution, modality, presentation_type:presentationType, abstract, status:'pendiente', internal_notes:'', file_url:fileUrl, file_name:fileName });
-            alert('Trabajo creado correctamente.');
-          } catch(sbErr) {
-            alert('Trabajo guardado localmente.\n\nError Supabase: ' + sbErr.message + '\n\n→ Solución probable: desactiva RLS en la tabla "works" en Supabase, o añade una policy para anon.');
-          }
+          alert('Trabajo creado correctamente.');
         } else {
-          // EDITAR
           const work = DB.works.find(w => w.id === workId);
-          if (!work) { showErr('Trabajo no encontrado.'); if (btn) { btn.disabled = false; btn.textContent = 'Actualizar'; } return; }
-          Object.assign(work, { code, title, authors, institution, modality, presentationType, abstract });
-                    saveDB();
-          if (fileUrl) { work.fileUrl = fileUrl; work.fileName = fileName; }
-          await sbUpsert('works', { id:work.id, code, title, authors, institution, modality, presentation_type:presentationType, abstract, status:work.status||'pendiente', internal_notes:work.internalNotes||'', file_url:work.fileUrl||null, file_name:work.fileName||null });
+          if (!work) { showErr('Trabajo no encontrado.'); resetBtn(); return; }
+          const nextFilePath = uploadedFilePath || work.filePath || null;
+          const nextFileName = uploadedFileName || work.fileName || null;
+          await sbUpsert('works', {
+            id: work.id,
+            code,
+            title,
+            authors,
+            institution,
+            modality,
+            presentation_type: presentationType,
+            abstract,
+            status: work.status || 'pendiente',
+            internal_notes: work.internalNotes || '',
+            file_url: null,
+            file_path: nextFilePath,
+            file_name: nextFileName
+          });
+          Object.assign(work, {
+            code,
+            title,
+            authors,
+            institution,
+            modality,
+            presentationType,
+            abstract,
+            filePath: nextFilePath,
+            fileName: nextFileName
+          });
           alert('Trabajo actualizado correctamente.');
         }
 
         hideWorkForm();
         render();
-
-      } catch(e) {
+      } catch (e) {
         console.error('doSaveWork error:', e);
         showErr('Error inesperado: ' + (e.message || e));
-        if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; }
+        resetBtn();
       }
     }
 
@@ -1608,7 +1805,7 @@ async function deleteWork(workId) {
       checkboxes.innerHTML = '';
       const assignedIds = DB.assignments.filter(a => a.workId === workId).map(a => a.evaluatorId);
       DB.users.filter(u => u.role === 'evaluador' && u.active).forEach(ev => {
-        checkboxes.insertAdjacentHTML('beforeend', `<label class="radio-label" style="border:1px solid var(--border);margin-bottom:0.5rem;"><input type="checkbox" name="evaluator" value="${ev.id}" ${assignedIds.includes(ev.id) ? 'checked' : ''}>${ev.username} - ${ev.fullName}</label>`);
+        checkboxes.insertAdjacentHTML('beforeend', `<label class="radio-label" style="border:1px solid var(--border);margin-bottom:0.5rem;"><input type="checkbox" name="evaluator" value="${escapeHtml(ev.id)}" ${assignedIds.includes(ev.id) ? 'checked' : ''}>${escapeHtml(ev.username)} - ${escapeHtml(ev.fullName)}</label>`);
       });
       container.dataset.workId = workId;
       hideWorkForm();
@@ -1629,55 +1826,203 @@ async function deleteWork(workId) {
         const workId = container.dataset.workId;
         if (!workId) { alert('Error: no hay trabajo seleccionado.'); if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; } return; }
         const selected = Array.from(document.querySelectorAll('#assignCheckboxes input[name="evaluator"]:checked')).map(i => i.value);
-        console.log('doSaveAssignments: workId=', workId, 'selected=', selected);
-        if (supabaseClient) { try { await supabaseClient.from('assignments').delete().eq('work_id', workId); } catch(e){} }
-        DB.assignments = DB.assignments.filter(a => a.workId !== workId);
+        const { error: delErr } = await supabaseClient.from('assignments').delete().eq('work_id', workId);
+        if (delErr) throw delErr;
         const newAssigns = selected.map(evId => ({ id: 'assign-' + Date.now() + '-' + evId, workId, evaluatorId: evId }));
-        newAssigns.forEach(a => DB.assignments.push(a));
-        saveDB();
-        for (const a of newAssigns) { await sbUpsert('assignments', { id:a.id, work_id:a.workId, evaluator_id:a.evaluatorId }); }
+        for (const a of newAssigns) {
+          await sbUpsert('assignments', { id: a.id, work_id: a.workId, evaluator_id: a.evaluatorId });
+        }
+        DB.assignments = DB.assignments.filter(a => a.workId !== workId).concat(newAssigns);
         hideAssignForm();
         alert('Asignaciones actualizadas correctamente.');
         render();
-      } catch(e) {
+      } catch (e) {
         console.error('doSaveAssignments error:', e);
         alert('Error inesperado: ' + (e.message || e));
         if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; }
       }
     }
 
-    // Helper de emergencia (solo consola)
-    async function resetAdminFromLogin() {
-      // Pedir clave de emergencia para evitar que cualquier usuario lo use
-      const secret = prompt('Introduce el código de emergencia para restablecer el admin:');
-      if (!secret) return;
-      const secretHash = await hashPassword(secret);
-      const EMERGENCY_HASH = await hashPassword('ASELME2026reset');
-      if (secretHash !== EMERGENCY_HASH) {
-        alert('Código incorrecto.');
-        return;
-      }
-      if (!DB) { alert('Error: DB no cargada'); return; }
-      let admin = DB.users.find(u => u.role === 'admin');
-      if (!admin) {
-        admin = { id: 'admin-1', username: 'admin', fullName: 'Administrador ASELME', role: 'admin', active: true, forcePasswordChange: true };
-        DB.users.push(admin);
-      }
-      admin.passwordHash = await hashPassword('admin123');
-      admin.forcePasswordChange = true;
-      admin.active = true;
-      saveDB();
-      await sbUpsert('users', { id:admin.id, username:admin.username, password_hash:admin.passwordHash, full_name:admin.fullName, role:admin.role, active:true, force_password_change:true });
-      alert('Contraseña restablecida a "admin123". Ahora inicia sesión.');
-      render();
+    // ============================================
+    // EXPORTACIONES (CSV Y PDF)
+    // ============================================
+    function downloadRankingExcel() {
+      let works = DB.works.map(w => ({ ...w, scores: getWorkFinalScores(w.id) })).filter(w => w.scores !== null);
+      if (State.filters.modality !== 'all') works = works.filter(w => w.modality === State.filters.modality);
+      if (State.filters.presentationType !== 'all') works = works.filter(w => w.presentationType === State.filters.presentationType);
+      if (State.filters.status === 'eligible') works = works.filter(w => w.scores.eligibleForAward);
+      else if (State.filters.status === 'not-eligible') works = works.filter(w => !w.scores.eligibleForAward);
+      works.sort((a, b) => parseFloat(b.scores.finalScore) - parseFloat(a.scores.finalScore));
+
+      const headers = ['Pos','Código','Título','Autores','Institución','Modalidad','Tipo','Fase 2','Fase 3','Puntuación Final','Elegible Premio'];
+      const rows = works.map((w, i) => [
+        i + 1,
+        w.code,
+        w.title,
+        w.authors || '',
+        w.institution || '',
+        getModalityText(w.modality),
+        getPresentationTypeText(w.presentationType),
+        w.scores.avgPhase2,
+        w.scores.avgPhase3,
+        w.scores.finalScore,
+        w.scores.eligibleForAward ? 'Sí' : 'No'
+      ]);
+
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
+        .join('\n');
+
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ASELME_Ranking_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
-    async function emergencyResetAdmin(username, newPassword = 'admin123') {
-      const admin = DB.users.find(u => u.username === username && u.role === 'admin');
-      if (!admin) { console.error('Admin no encontrado:', username); return; }
-      admin.passwordHash = await hashPassword(newPassword);
-      admin.forcePasswordChange = true; admin.active = true;
-      saveDB(); console.warn(`Admin ${username} restablecido.`);
+    function downloadWorksListPDF() {
+      const sortedWorks = [...DB.works].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
+
+      const rows = sortedWorks.map(w => {
+        const assignedNames = DB.assignments.filter(a => a.workId === w.id)
+          .map(a => { const u = DB.users.find(u => u.id === a.evaluatorId); return u ? u.fullName : '—'; })
+          .join(', ') || '—';
+        const p2Count = DB.phase2Reviews.filter(r => r.workId === w.id && !r.isDraft).length;
+        const acCount = DB.assignments.filter(a => a.workId === w.id).length;
+        return `<tr>
+          <td>${escapeHtml(w.code)}</td>
+          <td>${escapeHtml(w.title)}</td>
+          <td>${escapeHtml(w.authors || '')}</td>
+          <td>${escapeHtml(w.institution || '')}</td>
+          <td>${getModalityText(w.modality)}</td>
+          <td>${getPresentationTypeText(w.presentationType)}</td>
+          <td>${escapeHtml(assignedNames)}</td>
+          <td>${p2Count} / ${acCount}</td>
+        </tr>`;
+      }).join('');
+
+      const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+      <title>Listado de Trabajos ASELME</title>
+      <style>
+        body { font-family: Arial, sans-serif; margin: 30px; color: #0f172a; }
+        h1 { color: #0284c7; font-size: 1.3rem; margin-bottom: 0.25rem; }
+        .fecha { color:#64748b; font-size:0.85rem; margin-bottom:1.5rem; }
+        table { width:100%; border-collapse: collapse; font-size:0.8rem; }
+        th { background:#f1f5f9; text-align:left; padding:6px 8px; border-bottom:2px solid #cbd5e1; }
+        td { padding:6px 8px; border-bottom:1px solid #e2e8f0; vertical-align:top; }
+        .footer { margin-top:2rem; font-size:0.7rem; color:#94a3b8; text-align:center; }
+      </style>
+      </head><body>
+        <h1>ASELME - Listado de Trabajos</h1>
+        <div class="fecha">Generado el ${new Date().toLocaleDateString('es-ES', { year:'numeric', month:'long', day:'numeric' })} a las ${new Date().toLocaleTimeString('es-ES')}</div>
+        <table>
+          <thead><tr><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Evaluadoras asignadas</th><th>Evaluaciones</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="footer">ASELME - Sistema de Evaluación Científica</div>
+      </body></html>`;
+
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (win) { win.onload = () => { win.print(); URL.revokeObjectURL(url); }; }
+    }
+
+    function downloadMyEvaluationsPDF() {
+      const evaluatorId = State.currentUser.id;
+      const assignedIds = DB.assignments.filter(a => a.evaluatorId === evaluatorId).map(a => a.workId);
+      const sortedWorks = DB.works.filter(w => assignedIds.includes(w.id))
+        .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
+
+      const rows = sortedWorks.map(w => {
+        const p1 = getWorkPhase1Review(w.id, evaluatorId);
+        const p2 = getWorkPhase2Review(w.id, evaluatorId);
+        const p3 = getWorkPhase3Review(w.id, evaluatorId);
+
+        const f1 = p1 ? (p1.passed ? 'Completada (cumple)' : 'Completada (no cumple)') : 'Pendiente';
+        let f2 = 'Pendiente';
+        if (p2 && !p2.isDraft) { const { total } = calculatePhase2Score(p2); f2 = `Completada (${total.toFixed(2)} / 70)`; }
+        else if (p2 && p2.isDraft) { f2 = 'Borrador'; }
+        let f3 = 'Pendiente';
+        if (p3 && !p3.isDraft) { f3 = `Completada (${calculatePhase3Score(p3)} / 30)`; }
+        else if (p3 && p3.isDraft) { f3 = 'Borrador'; }
+
+        return `<tr>
+          <td>${escapeHtml(w.code)}</td>
+          <td>${escapeHtml(w.title)}</td>
+          <td>${f1}</td>
+          <td>${f2}</td>
+          <td>${f3}</td>
+        </tr>`;
+      }).join('');
+
+      const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+      <title>Mis evaluaciones - ASELME</title>
+      <style>
+        body { font-family: Arial, sans-serif; margin: 30px; color: #0f172a; }
+        h1 { color: #0284c7; font-size: 1.3rem; margin-bottom: 0.25rem; }
+        .sub { color:#64748b; font-size:0.85rem; margin-bottom:1.5rem; }
+        table { width:100%; border-collapse: collapse; font-size:0.8rem; }
+        th { background:#f1f5f9; text-align:left; padding:6px 8px; border-bottom:2px solid #cbd5e1; }
+        td { padding:6px 8px; border-bottom:1px solid #e2e8f0; vertical-align:top; }
+        .footer { margin-top:2rem; font-size:0.7rem; color:#94a3b8; text-align:center; }
+      </style>
+      </head><body>
+        <h1>ASELME - Resumen de mis evaluaciones</h1>
+        <div class="sub">${escapeHtml(State.currentUser.fullName)} (${escapeHtml(State.currentUser.username)}) · Generado el ${new Date().toLocaleDateString('es-ES', { year:'numeric', month:'long', day:'numeric' })} a las ${new Date().toLocaleTimeString('es-ES')}</div>
+        <table>
+          <thead><tr><th>Código</th><th>Título</th><th>Fase 1</th><th>Fase 2</th><th>Fase 3</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="footer">ASELME - Sistema de Evaluación Científica</div>
+      </body></html>`;
+
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (win) { win.onload = () => { win.print(); URL.revokeObjectURL(url); }; }
+    }
+
+    function downloadWorkPDF(workId) {
+      const work = DB.works.find(w => w.id === workId);
+      if (!work) return;
+
+      const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+      <title>Ficha ${escapeHtml(work.code)}</title>
+      <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; color: #0f172a; line-height: 1.6; }
+        h1 { color: #0284c7; font-size: 1.4rem; margin-bottom: 0.25rem; }
+        .code { color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem; }
+        .label { font-weight: 700; color: #64748b; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1.25rem; margin-bottom: 0.25rem; }
+        .value { font-size: 1rem; }
+        hr { border: none; border-top: 1px solid #e2e8f0; margin: 1.5rem 0; }
+        .footer { margin-top: 3rem; font-size: 0.75rem; color: #94a3b8; text-align: center; }
+      </style>
+      </head><body>
+        <div class="code">${escapeHtml(work.code)}</div>
+        <h1>${escapeHtml(work.title)}</h1>
+        <hr>
+        <div class="label">Autores</div>
+        <div class="value">${escapeHtml(work.authors || '—')}</div>
+        <div class="label">Institución</div>
+        <div class="value">${escapeHtml(work.institution || '—')}</div>
+        <div class="label">Modalidad</div>
+        <div class="value">${getModalityText(work.modality)}</div>
+        <div class="label">Tipo de presentación</div>
+        <div class="value">${getPresentationTypeText(work.presentationType)}</div>
+        <div class="label">Resumen</div>
+        <div class="value">${escapeHtml(work.abstract || '—')}</div>
+        <div class="footer">ASELME - Sistema de Evaluación Científica · ${new Date().toLocaleDateString('es-ES')}</div>
+      </body></html>`;
+
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (win) {
+        win.onload = () => { win.print(); URL.revokeObjectURL(url); };
+      }
     }
 
     // ============================================
@@ -1685,217 +2030,48 @@ async function deleteWork(workId) {
     // ============================================
     window.addEventListener('DOMContentLoaded', async () => {
       try {
-        DB = await loadDB();
-        saveDB();
-        render();
-      } catch(e) {
-        console.error('Init error:', e);
-        // Fallback: usar solo localStorage
-        try {
-          supabaseClient = null;
-          const json = localStorage.getItem(STORAGE_KEY);
-          DB = json ? JSON.parse(json) : null;
-          if (!DB || !DB.users) {
-            DB = { users:[{ id:'admin-1', username:'admin', passwordHash: await hashPassword('admin123'), fullName:'Administrador ASELME', role:'admin', active:true, forcePasswordChange:true }], works:[], assignments:[], phase1Reviews:[], phase2Reviews:[], phase3Reviews:[], settings:{ phase1Open:true, phase2Open:true, phase3Open:true }, loginAttempts:[] };
-          }
-          render();
-          setTimeout(() => {
-            const banner = document.createElement('div');
-            banner.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#fef3c7;color:#92400e;padding:0.75rem 1rem;text-align:center;font-size:0.875rem;z-index:9999;border-bottom:2px solid #f59e0b;';
-            banner.innerHTML = '⚠️ Supabase no disponible — modo local. <strong>' + e.message + '</strong> <button onclick="this.parentElement.remove()" style="margin-left:1rem;background:#92400e;color:white;border:none;border-radius:4px;padding:2px 8px;cursor:pointer;">✕</button>';
-            document.body.prepend(banner);
-          }, 300);
-        } catch(e2) {
-          document.getElementById('app').innerHTML = '<div style="padding:2rem;text-align:center;color:#dc2626;"><h2>Error al iniciar ASELME</h2><pre style="text-align:left;background:#fee2e2;padding:1rem;border-radius:8px;overflow:auto;">' + e.message + '\n' + e2.message + '</pre><button onclick="localStorage.clear();location.reload()" style="margin-top:1rem;padding:0.75rem 1.5rem;background:#3b82f6;color:white;border:none;border-radius:8px;cursor:pointer;">Reintentar</button></div>';
+        // Eliminar cualquier caché insegura de versiones anteriores
+        try { localStorage.removeItem('aselme_db_v2'); } catch (_) {}
+
+        if (!supabaseClient) {
+          throw new Error('No se pudo cargar el SDK de Supabase.');
         }
+
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        if (sessionData?.session?.user) {
+          const profile = await fetchMyProfile(sessionData.session.user.id);
+          if (profile && profile.active) {
+            State.currentUser = profile;
+            State.currentView = 'dashboard';
+            if (!profile.forcePasswordChange) {
+              await loadAuthenticatedData(profile);
+            }
+          } else {
+            await supabaseClient.auth.signOut();
+          }
+        }
+        render();
+      } catch (e) {
+        console.error('Init error:', e);
+        DB = createEmptyDB();
+        State.currentUser = null;
+        State.currentView = 'login';
+        render();
       }
     });
-    function downloadRankingExcel() {
-  let works = DB.works.map(w => ({ ...w, scores: getWorkFinalScores(w.id) })).filter(w => w.scores !== null);
-  if (State.filters.modality !== 'all') works = works.filter(w => w.modality === State.filters.modality);
-  if (State.filters.presentationType !== 'all') works = works.filter(w => w.presentationType === State.filters.presentationType);
-  if (State.filters.status === 'eligible') works = works.filter(w => w.scores.eligibleForAward);
-  else if (State.filters.status === 'not-eligible') works = works.filter(w => !w.scores.eligibleForAward);
-  works.sort((a, b) => parseFloat(b.scores.finalScore) - parseFloat(a.scores.finalScore));
 
-  const headers = ['Pos','Código','Título','Autores','Institución','Modalidad','Tipo','Fase 2','Fase 3','Puntuación Final','Elegible Premio'];
-  const rows = works.map((w, i) => [
-    i + 1,
-    w.code,
-    w.title,
-    w.authors || '',
-    w.institution || '',
-    getModalityText(w.modality),
-    getPresentationTypeText(w.presentationType),
-    w.scores.avgPhase2,
-    w.scores.avgPhase3,
-    w.scores.finalScore,
-    w.scores.eligibleForAward ? 'Sí' : 'No'
-  ]);
-
-  // Construir CSV con separador de punto y coma (compatible con Excel español)
-  const csvContent = [headers, ...rows]
-    .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
-    .join('\n');
-
-  const BOM = '\uFEFF'; // BOM para que Excel reconozca UTF-8 (tildes, ñ)
-  const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `ASELME_Ranking_${new Date().toISOString().slice(0,10)}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-function downloadWorksListPDF() {
-  const sortedWorks = [...DB.works].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
-
-  const rows = sortedWorks.map(w => {
-    const assignedNames = DB.assignments.filter(a => a.workId === w.id)
-      .map(a => { const u = DB.users.find(u => u.id === a.evaluatorId); return u ? u.fullName : '—'; })
-      .join(', ') || '—';
-    const p2Count = DB.phase2Reviews.filter(r => r.workId === w.id && !r.isDraft).length;
-    const acCount = DB.assignments.filter(a => a.workId === w.id).length;
-    return `<tr>
-      <td>${w.code}</td>
-      <td>${w.title}</td>
-      <td>${w.authors || ''}</td>
-      <td>${w.institution || ''}</td>
-      <td>${getModalityText(w.modality)}</td>
-      <td>${getPresentationTypeText(w.presentationType)}</td>
-      <td>${assignedNames}</td>
-      <td>${p2Count} / ${acCount}</td>
-    </tr>`;
-  }).join('');
-
-  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
-  <title>Listado de Trabajos ASELME</title>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 30px; color: #0f172a; }
-    h1 { color: #0284c7; font-size: 1.3rem; margin-bottom: 0.25rem; }
-    .fecha { color:#64748b; font-size:0.85rem; margin-bottom:1.5rem; }
-    table { width:100%; border-collapse: collapse; font-size:0.8rem; }
-    th { background:#f1f5f9; text-align:left; padding:6px 8px; border-bottom:2px solid #cbd5e1; }
-    td { padding:6px 8px; border-bottom:1px solid #e2e8f0; vertical-align:top; }
-    .footer { margin-top:2rem; font-size:0.7rem; color:#94a3b8; text-align:center; }
-  </style>
-  </head><body>
-    <h1>ASELME - Listado de Trabajos</h1>
-    <div class="fecha">Generado el ${new Date().toLocaleDateString('es-ES', { year:'numeric', month:'long', day:'numeric' })} a las ${new Date().toLocaleTimeString('es-ES')}</div>
-    <table>
-      <thead><tr><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Evaluadoras asignadas</th><th>Evaluaciones</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <div class="footer">ASELME - Sistema de Evaluación Científica</div>
-  </body></html>`;
-
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, '_blank');
-  if (win) { win.onload = () => { win.print(); URL.revokeObjectURL(url); }; }
-}
-   function downloadMyEvaluationsPDF() {
-  const evaluatorId = State.currentUser.id;
-  const assignedIds = DB.assignments.filter(a => a.evaluatorId === evaluatorId).map(a => a.workId);
-  const sortedWorks = DB.works.filter(w => assignedIds.includes(w.id))
-    .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
-
-  const rows = sortedWorks.map(w => {
-    const p1 = getWorkPhase1Review(w.id, evaluatorId);
-    const p2 = getWorkPhase2Review(w.id, evaluatorId);
-    const p3 = getWorkPhase3Review(w.id, evaluatorId);
-
-    const f1 = p1 ? (p1.passed ? 'Completada (cumple)' : 'Completada (no cumple)') : 'Pendiente';
-    let f2 = 'Pendiente';
-    if (p2 && !p2.isDraft) { const { total } = calculatePhase2Score(p2); f2 = `Completada (${total.toFixed(2)} / 70)`; }
-    else if (p2 && p2.isDraft) { f2 = 'Borrador'; }
-    let f3 = 'Pendiente';
-    if (p3 && !p3.isDraft) { f3 = `Completada (${calculatePhase3Score(p3)} / 30)`; }
-    else if (p3 && p3.isDraft) { f3 = 'Borrador'; }
-
-    return `<tr>
-      <td>${w.code}</td>
-      <td>${w.title}</td>
-      <td>${f1}</td>
-      <td>${f2}</td>
-      <td>${f3}</td>
-    </tr>`;
-  }).join('');
-
-  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
-  <title>Mis evaluaciones - ASELME</title>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 30px; color: #0f172a; }
-    h1 { color: #0284c7; font-size: 1.3rem; margin-bottom: 0.25rem; }
-    .sub { color:#64748b; font-size:0.85rem; margin-bottom:1.5rem; }
-    table { width:100%; border-collapse: collapse; font-size:0.8rem; }
-    th { background:#f1f5f9; text-align:left; padding:6px 8px; border-bottom:2px solid #cbd5e1; }
-    td { padding:6px 8px; border-bottom:1px solid #e2e8f0; vertical-align:top; }
-    .footer { margin-top:2rem; font-size:0.7rem; color:#94a3b8; text-align:center; }
-  </style>
-  </head><body>
-    <h1>ASELME - Resumen de mis evaluaciones</h1>
-    <div class="sub">${State.currentUser.fullName} (${State.currentUser.username}) · Generado el ${new Date().toLocaleDateString('es-ES', { year:'numeric', month:'long', day:'numeric' })} a las ${new Date().toLocaleTimeString('es-ES')}</div>
-    <table>
-      <thead><tr><th>Código</th><th>Título</th><th>Fase 1</th><th>Fase 2</th><th>Fase 3</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <div class="footer">ASELME - Sistema de Evaluación Científica</div>
-  </body></html>`;
-
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, '_blank');
-  if (win) { win.onload = () => { win.print(); URL.revokeObjectURL(url); }; }
-}
-    function downloadWorkPDF(workId) {
-  const work = DB.works.find(w => w.id === workId);
-  if (!work) return;
-
-  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
-  <title>Ficha ${work.code}</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; color: #0f172a; line-height: 1.6; }
-    h1 { color: #0284c7; font-size: 1.4rem; margin-bottom: 0.25rem; }
-    .code { color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem; }
-    .label { font-weight: 700; color: #64748b; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 1.25rem; margin-bottom: 0.25rem; }
-    .value { font-size: 1rem; }
-    hr { border: none; border-top: 1px solid #e2e8f0; margin: 1.5rem 0; }
-    .footer { margin-top: 3rem; font-size: 0.75rem; color: #94a3b8; text-align: center; }
-  </style>
-  </head><body>
-    <div class="code">${work.code}</div>
-    <h1>${work.title}</h1>
-    <hr>
-    <div class="label">Autores</div>
-    <div class="value">${work.authors || '—'}</div>
-    <div class="label">Institución</div>
-    <div class="value">${work.institution || '—'}</div>
-    <div class="label">Modalidad</div>
-    <div class="value">${getModalityText(work.modality)}</div>
-    <div class="label">Tipo de presentación</div>
-    <div class="value">${getPresentationTypeText(work.presentationType)}</div>
-    <div class="label">Resumen</div>
-    <div class="value">${work.abstract || '—'}</div>
-    <div class="footer">ASELME - Sistema de Evaluación Científica · ${new Date().toLocaleDateString('es-ES')}</div>
-  </body></html>`;
-
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, '_blank');
-  if (win) {
-    win.onload = () => { win.print(); URL.revokeObjectURL(url); };
-  }
-}
     Object.assign(window, {
-      handleLogin, doLogin, logout, changePassword, doChangePassword, saveUser, doSaveUser, resetAdminFromLogin, saveWork, doSaveWork, saveAssignments, doSaveAssignments, doSavePhase1, doSavePhase2, doSavePhase3, selectScore, highlightScoreBtn,
+      handleLogin, doLogin, logout, changePassword, doChangePassword,
+      saveUser, doSaveUser, deleteUser, resetPassword, toggleActive, assignUserToAllWorks,
+      showCreateUserForm, hideUserForm, showEditUserForm,
+      saveWork, doSaveWork, deleteWork, downloadWorkFile,
+      showCreateWorkForm, hideWorkForm, showEditWorkForm,
+      showAssignForm, hideAssignForm, saveAssignments, doSaveAssignments,
       selectWork, backToWorksList,
-      savePhase1, savePhase2, savePhase3,
+      savePhase1, doSavePhase1, savePhase2, doSavePhase2, savePhase3, doSavePhase3,
+      selectScore, highlightScoreBtn,
       editPhase2, editPhase3, cancelEditPhase2, cancelEditPhase3,
-      showCreateUserForm, hideUserForm, showEditUserForm, saveUser, deleteUser, resetPassword, toggleActive, assignUserToAllWorks,
-      showCreateWorkForm, hideWorkForm, showEditWorkForm, saveWork,
-      showAssignForm, hideAssignForm, saveAssignments,
-                emergencyResetAdmin, downloadRankingExcel, downloadWorkPDF, downloadWorksListPDF, downloadMyEvaluationsPDF
+      downloadRankingExcel, downloadWorkPDF, downloadWorksListPDF, downloadMyEvaluationsPDF
     });
   </script>
 </body>
