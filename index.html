@@ -83,6 +83,45 @@
     .score-lvl-btn:hover { opacity: 0.85; transform: scale(1.02); }
     .filter-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
     .filter-bar select { flex: 1; min-width: 150px; }
+    .eval-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem; }
+    .eval-toolbar-title { display: flex; align-items: baseline; gap: 0.5rem; white-space: nowrap; }
+    .eval-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; flex: 1; min-width: 260px; justify-content: center; }
+    .eval-search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 380px; }
+    .eval-search-input { width: 100%; padding: 0.55rem 2.1rem 0.55rem 0.85rem; border: 2px solid var(--border); border-radius: 8px; font-size: 0.95rem; font-family: inherit; background: var(--surface); color: var(--text); transition: border-color 0.2s; }
+    .eval-search-input:focus { outline: none; border-color: var(--primary); }
+    .eval-search-clear { position: absolute; right: 0.45rem; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-secondary); font-size: 1rem; cursor: pointer; padding: 0.2rem 0.4rem; line-height: 1; border-radius: 4px; }
+    .eval-search-clear:hover { color: var(--text); background: var(--bg); }
+    .eval-filter-group { display: inline-flex; background: var(--surface); border: 2px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .eval-filter-btn { padding: 0.5rem 0.85rem; border: none; background: transparent; color: var(--text-secondary); font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+    .eval-filter-btn:hover { background: var(--bg); color: var(--text); }
+    .eval-filter-btn.active { background: var(--primary); color: white; }
+    .eval-subbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; padding: 0.75rem 1rem; background: var(--surface); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .eval-progress-summary { font-size: 0.875rem; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    .eval-progress-summary strong { color: var(--text); }
+    .score-stepper { display: inline-flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
+    .score-step-btn { width: 36px; height: 36px; border: 2px solid var(--border); background: var(--surface); color: var(--text); border-radius: 6px; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s; user-select: none; }
+    .score-step-btn:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+    .score-step-btn:active { transform: scale(0.95); }
+    .score-widget-invalid { outline: 2px solid var(--danger); outline-offset: 4px; border-radius: 10px; }
+    .score-live-bar { position: sticky; bottom: 0.75rem; z-index: 20; background: #0f172a; color: white; padding: 0.9rem 1.15rem; border-radius: 12px; box-shadow: 0 8px 24px rgba(15,23,42,0.28); margin: 1.25rem 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .score-live-metrics { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; font-size: 0.92rem; }
+    .score-live-pill { padding: 0.25rem 0.65rem; border-radius: 9999px; font-size: 0.78rem; font-weight: 700; }
+    .score-live-pill-ok { background: #065f46; color: #d1fae5; }
+    .score-live-pill-warn { background: #92400e; color: #fef3c7; }
+    .score-live-pill-info { background: #1e40af; color: #dbeafe; }
+    .eval-accordion { background: var(--surface); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .eval-accordion summary { cursor: pointer; font-weight: 600; color: var(--text); list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .eval-accordion summary::-webkit-details-marker { display: none; }
+    .eval-accordion summary::after { content: '▾ Mostrar'; font-size: 0.8rem; color: var(--primary); font-weight: 600; flex-shrink: 0; }
+    .eval-accordion[open] summary::after { content: '▴ Ocultar'; }
+    .eval-top-nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+    .eval-guides-inline { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .eval-action-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .eval-toast { position: fixed; top: 1rem; right: 1rem; z-index: 9999; max-width: 380px; padding: 0.9rem 1.15rem; border-radius: 10px; font-size: 0.92rem; font-weight: 500; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: toastIn 0.2s ease; }
+    .eval-toast-success { background: #065f46; color: #ffffff; }
+    .eval-toast-warning { background: #92400e; color: #ffffff; }
+    .eval-toast-danger { background: #991b1b; color: #ffffff; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
     .work-detail { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
     .work-detail:last-child { border-bottom: none; }
     .work-detail-label { font-weight: 600; color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.25rem; }
@@ -93,6 +132,16 @@
       .stats-grid { grid-template-columns: 1fr 1fr; }
       .criterion-row { grid-template-columns: 1fr; }
       .filter-bar { flex-direction: column; }
+      .eval-toolbar { flex-direction: column; align-items: stretch; }
+      .eval-controls { flex-direction: column; align-items: stretch; min-width: 0; }
+      .eval-search-wrap { max-width: none; }
+      .eval-filter-group { width: 100%; display: flex; }
+      .eval-filter-btn { flex: 1; text-align: center; padding: 0.5rem 0.45rem; font-size: 0.8rem; }
+      .eval-subbar { flex-direction: column; align-items: stretch; }
+      .score-row-body { flex-direction: column; align-items: stretch !important; }
+      .score-stepper { justify-content: flex-end; }
+      .eval-action-row { flex-direction: column; }
+      .eval-toast { left: 1rem; right: 1rem; max-width: none; }
     }
   </style>
 </head>
@@ -326,11 +375,39 @@
       currentView: 'login',
       selectedWork: null,
       filters: { modality: 'all', presentationType: 'all', status: 'all' },
+      evaluatorSearch: '',
+      evaluatorPresentationFilter: 'all',
+      evaluatorStatusFilter: 'all',
+      evalFormDirty: false,
       editPhase2: false,
       editPhase3: false,
       activeAdminTab: 'estadisticas'
     };
     let editingUserId = null;
+    let isSavingReview = false;
+    let toastTimer = null;
+
+    function showToast(message, type = 'success') {
+      const existing = document.getElementById('evalToast');
+      if (existing) existing.remove();
+      if (toastTimer) clearTimeout(toastTimer);
+      const el = document.createElement('div');
+      el.id = 'evalToast';
+      el.className = `eval-toast eval-toast-${type}`;
+      el.textContent = message;
+      document.body.appendChild(el);
+      toastTimer = setTimeout(() => { el.remove(); }, 4500);
+    }
+
+    function markEvalFormDirty() { State.evalFormDirty = true; }
+    function clearEvalFormDirty() { State.evalFormDirty = false; }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (State.evalFormDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
 
     // ============================================
     // FUNCIONES AUXILIARES
@@ -351,13 +428,37 @@
     function getWorkPhase2Review(workId, evaluatorId) { return DB.phase2Reviews.find(r => r.workId === workId && r.evaluatorId === evaluatorId); }
     function getWorkPhase3Review(workId, evaluatorId) { return DB.phase3Reviews.find(r => r.workId === workId && r.evaluatorId === evaluatorId); }
 
+    function getPhase2Band(total) {
+      if (total >= 55) return 'Excelente (55–70)';
+      if (total >= 40) return 'Notable (40–54)';
+      if (total >= 25) return 'Aceptable (25–39)';
+      return 'Insuficiente (0–24)';
+    }
+
     function getWorkFinalScores(workId) {
+      const work = DB.works.find(w => w.id === workId);
       const p2 = DB.phase2Reviews.filter(r => r.workId === workId && !r.isDraft);
       const p3 = DB.phase3Reviews.filter(r => r.workId === workId && !r.isDraft);
       if (p2.length === 0) return null;
-      const avg2 = p2.reduce((s, r) => s + calculatePhase2Score(r).total, 0) / p2.length;
+      const p2Computed = p2.map(r => calculatePhase2Score(r));
+      const avg2 = p2Computed.reduce((s, x) => s + x.total, 0) / p2.length;
+      const avgC3 = p2Computed.reduce((s, x) => s + x.c3Subtotal, 0) / p2.length;
       const avg3 = p3.length > 0 ? p3.reduce((s, r) => s + calculatePhase3Score(r), 0) / p3.length : 0;
-      return { numEvaluations: p2.length, avgPhase2: avg2.toFixed(2), avgPhase3: avg3.toFixed(2), finalScore: (avg2 + avg3).toFixed(2), eligibleForAward: p2.every(r => calculatePhase2Score(r).eligible) };
+      const modality = work ? work.modality : (p2[0].modality || 'investigacion');
+      const c3Max = modality === 'investigacion' ? 40 : 35;
+      const c3Threshold = modality === 'investigacion' ? 20 : 17;
+      return {
+        numEvaluations: p2.length,
+        numPhase3Evaluations: p3.length,
+        avgC3: avgC3.toFixed(2),
+        c3Max,
+        c3Threshold,
+        avgPhase2: avg2.toFixed(2),
+        avgPhase3: p3.length > 0 ? avg3.toFixed(2) : '—',
+        avgPhase3Num: avg3,
+        finalScore: (avg2 + avg3).toFixed(2),
+        eligibleForAward: avgC3 >= c3Threshold
+      };
     }
 
     function formatDate(date) { return new Date(date).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' }); }
@@ -475,14 +576,14 @@
 
     function renderAdminStats() {
       const totalWorks = DB.works.length;
-      const phase1Excluded = DB.phase1Reviews.filter(r => !r.passed).length;
+      const phase1IncidentsWorks = new Set(DB.phase1Reviews.filter(r => !r.passed).map(r => r.workId)).size;
       const evaluated = DB.works.filter(w => DB.phase2Reviews.some(r => r.workId === w.id && !r.isDraft)).length;
       return `
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-value">${totalWorks}</div><div class="stat-label">Total trabajos</div></div>
-          <div class="stat-card"><div class="stat-value">${evaluated}</div><div class="stat-label">Evaluados</div></div>
-          <div class="stat-card"><div class="stat-value">${Math.max(0, totalWorks - evaluated - phase1Excluded)}</div><div class="stat-label">Pendientes</div></div>
-          <div class="stat-card"><div class="stat-value">${phase1Excluded}</div><div class="stat-label">Excluidos Fase 1</div></div>
+          <div class="stat-card"><div class="stat-value">${evaluated}</div><div class="stat-label">Evaluados (Fase 2)</div></div>
+          <div class="stat-card"><div class="stat-value">${Math.max(0, totalWorks - evaluated)}</div><div class="stat-label">Pendientes Fase 2</div></div>
+          <div class="stat-card"><div class="stat-value">${phase1IncidentsWorks}</div><div class="stat-label">Con incidencia Fase 1</div></div>
         </div>
         <div class="card">
           <h3 style="margin-bottom:1rem;">Resumen de evaluaciones</h3>
@@ -649,11 +750,12 @@
           ${works.length === 0
             ? `<div class="alert alert-info"><div>No hay trabajos con evaluaciones completadas.</div></div>`
             : `<div class="table-container"><table>
-                <thead><tr><th>Pos</th><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Fase 2</th><th>Fase 3</th><th>Final</th><th>Premio</th></tr></thead>
+                <thead><tr><th>Pos</th><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Media C3</th><th>Fase 2</th><th>Fase 3</th><th>Final</th><th>Premio</th></tr></thead>
                 <tbody>${works.map((w, i) => `<tr>
                   <td><strong>${i+1}</strong></td><td>${escapeHtml(w.code)}</td><td>${escapeHtml(w.title)}</td><td>${escapeHtml(w.authors||'')}</td><td>${escapeHtml(w.institution||'')}</td>
                   <td><span class="badge badge-in-progress">${getModalityText(w.modality)}</span></td>
                   <td><span class="badge badge-in-progress">${getPresentationTypeText(w.presentationType)}</span></td>
+                  <td>${w.scores.avgC3} / ${w.scores.c3Max}</td>
                   <td>${w.scores.avgPhase2}</td><td>${w.scores.avgPhase3}</td><td><strong>${w.scores.finalScore}</strong></td>
                   <td>${w.scores.eligibleForAward ? '<span class="badge badge-completed">✓ Elegible</span>' : '<span class="badge badge-not-eligible">No elegible</span>'}</td>
                 </tr>`).join('')}</tbody>
@@ -661,12 +763,217 @@
         </div>`;
     }
 
-    function renderEvaluatorDashboard() {
-      if (State.selectedWork) return renderWorkEvaluation();
+    function normalizeSearchText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function getEvaluatorAssignedWorks() {
       const assignedIds = DB.assignments.filter(a => a.evaluatorId === State.currentUser.id).map(a => a.workId);
-      const sortedWorks = DB.works
+      return DB.works
         .filter(w => assignedIds.includes(w.id))
         .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
+    }
+
+    function getEvaluatorWorkStatus(work, evaluatorId) {
+      const p1 = getWorkPhase1Review(work.id, evaluatorId);
+      const p2 = getWorkPhase2Review(work.id, evaluatorId);
+      const p3 = getWorkPhase3Review(work.id, evaluatorId);
+      const f2Done = Boolean(p2 && !p2.isDraft);
+      const f3Done = Boolean(p3 && !p3.isDraft);
+
+      if (f2Done && f3Done) {
+        return {
+          bucket: 'completed',
+          label: 'Evaluación completa (F1–F3)',
+          badgeClass: 'badge-completed',
+          cta: 'Ver evaluación',
+          p1, p2, p3
+        };
+      }
+      if (f2Done && p3 && p3.isDraft) {
+        return {
+          bucket: 'need_p3',
+          label: 'Fase 2 ✓ · Borrador Fase 3',
+          badgeClass: 'badge-in-progress',
+          cta: 'Continuar Fase 3',
+          p1, p2, p3
+        };
+      }
+      if (f2Done) {
+        return {
+          bucket: 'need_p3',
+          label: 'Fase 2 ✓ · Falta Fase 3',
+          badgeClass: 'badge-pending',
+          cta: 'Evaluar Fase 3',
+          p1, p2, p3
+        };
+      }
+      if (p2 && p2.isDraft) {
+        return {
+          bucket: 'pending',
+          label: 'Borrador Fase 2',
+          badgeClass: 'badge-in-progress',
+          cta: 'Continuar borrador',
+          p1, p2, p3
+        };
+      }
+      if (p1 && !p1.passed) {
+        return {
+          bucket: 'pending',
+          label: 'Incidencia Fase 1 · Evaluar Fase 2',
+          badgeClass: 'badge-pending',
+          cta: 'Evaluar Fase 2',
+          p1, p2, p3
+        };
+      }
+      if (p1) {
+        return {
+          bucket: 'pending',
+          label: 'Fase 1 ✓ · Evaluar Fase 2',
+          badgeClass: 'badge-in-progress',
+          cta: 'Evaluar Fase 2',
+          p1, p2, p3
+        };
+      }
+      return {
+        bucket: 'pending',
+        label: 'Pendiente',
+        badgeClass: 'badge-pending',
+        cta: 'Evaluar',
+        p1, p2, p3
+      };
+    }
+
+    function getFilteredEvaluatorWorks(assignedWorks) {
+      let list = assignedWorks;
+      if (State.evaluatorPresentationFilter !== 'all') {
+        list = list.filter(w => w.presentationType === State.evaluatorPresentationFilter);
+      }
+      if (State.evaluatorStatusFilter !== 'all') {
+        list = list.filter(w => getEvaluatorWorkStatus(w, State.currentUser.id).bucket === State.evaluatorStatusFilter);
+      }
+      const query = normalizeSearchText(State.evaluatorSearch).trim();
+      if (query) {
+        const tokens = query.split(/\s+/).filter(Boolean);
+        list = list.filter(w => {
+          const haystack = normalizeSearchText((w.title || '') + ' ' + (w.code || ''));
+          return tokens.every(tok => haystack.includes(tok));
+        });
+      }
+      return list;
+    }
+
+    function renderEvaluatorWorksCards(filteredWorks, totalAssignedCount) {
+      if (totalAssignedCount === 0) {
+        return `<div class="alert alert-info"><div>No tienes trabajos asignados en este momento.</div></div>`;
+      }
+      if (filteredWorks.length === 0) {
+        return `<div class="alert alert-info" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
+          <div>No se han encontrado trabajos que coincidan con tu búsqueda o filtro.</div>
+          <button type="button" class="btn btn-outline btn-small" onclick="clearEvaluatorFilters()">Limpiar filtros</button>
+        </div>`;
+      }
+      return filteredWorks.map(work => {
+        const st = getEvaluatorWorkStatus(work, State.currentUser.id);
+        const f2Chip = (st.p2 && !st.p2.isDraft)
+          ? `<span class="badge badge-completed">F2: ${calculatePhase2Score(st.p2).total.toFixed(1)}/70</span>`
+          : '';
+        const f3Chip = (st.p3 && !st.p3.isDraft)
+          ? `<span class="badge badge-completed">F3: ${calculatePhase3Score(st.p3).toFixed(1)}/30</span>`
+          : '';
+        const safeId = escapeHtml(work.id);
+        return `<div class="card"><div class="card-header"><div>
+          <div style="color:var(--text-secondary);font-size:0.875rem;">${escapeHtml(work.code)}</div>
+          <h3 class="card-title">${escapeHtml(work.title)}</h3>
+        </div></div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
+          <span class="badge badge-in-progress">${getModalityText(work.modality)}</span>
+          <span class="badge badge-in-progress">${getPresentationTypeText(work.presentationType)}</span>
+          <span class="badge ${st.badgeClass}">${st.label}</span>
+          ${f2Chip}
+          ${f3Chip}
+        </div>
+        <div style="margin-top:1rem;">
+          <button class="btn btn-primary btn-small" onclick="selectWork('${safeId}')">${st.cta}</button>
+        </div></div>`;
+      }).join('');
+    }
+
+    function updateEvaluatorWorksView() {
+      const listEl = document.getElementById('evaluatorWorksList');
+      if (!listEl || !State.currentUser) return;
+      const assignedWorks = getEvaluatorAssignedWorks();
+      const filteredWorks = getFilteredEvaluatorWorks(assignedWorks);
+      listEl.innerHTML = renderEvaluatorWorksCards(filteredWorks, assignedWorks.length);
+
+      const countEl = document.getElementById('evaluatorWorksCount');
+      if (countEl) {
+        const isFiltered = State.evaluatorSearch.trim() !== '' || State.evaluatorPresentationFilter !== 'all' || State.evaluatorStatusFilter !== 'all';
+        countEl.textContent = isFiltered
+          ? `(${filteredWorks.length} de ${assignedWorks.length})`
+          : `(${assignedWorks.length})`;
+      }
+
+      const clearBtn = document.getElementById('evalSearchClearBtn');
+      if (clearBtn) {
+        clearBtn.style.display = State.evaluatorSearch ? 'block' : 'none';
+      }
+
+      document.querySelectorAll('.eval-filter-btn[data-filter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === State.evaluatorPresentationFilter);
+      });
+      document.querySelectorAll('.eval-filter-btn[data-status-filter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.statusFilter === State.evaluatorStatusFilter);
+      });
+    }
+
+    function onEvaluatorSearchInput(value) {
+      State.evaluatorSearch = value;
+      updateEvaluatorWorksView();
+    }
+
+    function setEvaluatorPresentationFilter(filterValue) {
+      State.evaluatorPresentationFilter = filterValue;
+      updateEvaluatorWorksView();
+    }
+
+    function setEvaluatorStatusFilter(statusValue) {
+      State.evaluatorStatusFilter = statusValue;
+      updateEvaluatorWorksView();
+    }
+
+    function clearEvaluatorFilters() {
+      State.evaluatorSearch = '';
+      State.evaluatorPresentationFilter = 'all';
+      State.evaluatorStatusFilter = 'all';
+      const input = document.getElementById('evalSearchInput');
+      if (input) {
+        input.value = '';
+        input.focus();
+      }
+      updateEvaluatorWorksView();
+    }
+
+    function renderEvaluatorDashboard() {
+      if (State.selectedWork) return renderWorkEvaluation();
+      const assignedWorks = getEvaluatorAssignedWorks();
+      const filteredWorks = getFilteredEvaluatorWorks(assignedWorks);
+      const f2DoneCount = assignedWorks.filter(w => {
+        const p2 = getWorkPhase2Review(w.id, State.currentUser.id);
+        return p2 && !p2.isDraft;
+      }).length;
+      const f3DoneCount = assignedWorks.filter(w => {
+        const p3 = getWorkPhase3Review(w.id, State.currentUser.id);
+        return p3 && !p3.isDraft;
+      }).length;
+      const isFiltered = State.evaluatorSearch.trim() !== '' || State.evaluatorPresentationFilter !== 'all' || State.evaluatorStatusFilter !== 'all';
+      const countText = isFiltered
+        ? `(${filteredWorks.length} de ${assignedWorks.length})`
+        : `(${assignedWorks.length})`;
+
       return `${renderHeader()}
         <div class="container" style="padding-top:2rem;padding-bottom:3rem;">
           <div class="card" style="margin-bottom:1.5rem;">
@@ -676,37 +983,45 @@
               <a href="GuiaRapidaMetodologiaC3.png" target="_blank" rel="noopener noreferrer" class="btn btn-outline">📄 Guía Rápida C3</a>
             </div>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
-            <h2 style="margin-bottom:0;">Mis trabajos asignados</h2>
+          <div class="eval-toolbar">
+            <div class="eval-toolbar-title">
+              <h2 style="margin-bottom:0;">Mis trabajos asignados</h2>
+              <span id="evaluatorWorksCount" style="color:var(--text-secondary);font-size:0.95rem;font-weight:500;">${countText}</span>
+            </div>
+            <div class="eval-controls">
+              <div class="eval-search-wrap">
+                <input type="text" id="evalSearchInput" class="eval-search-input"
+                  value="${escapeHtml(State.evaluatorSearch)}"
+                  placeholder="🔍 Buscar por título o código..."
+                  aria-label="Buscar trabajo por título o código"
+                  oninput="onEvaluatorSearchInput(this.value)">
+                <button type="button" id="evalSearchClearBtn" class="eval-search-clear"
+                  style="display:${State.evaluatorSearch ? 'block' : 'none'};"
+                  title="Limpiar búsqueda"
+                  onclick="onEvaluatorSearchInput(''); const el = document.getElementById('evalSearchInput'); if (el) { el.value = ''; el.focus(); }">✕</button>
+              </div>
+              <div class="eval-filter-group" role="group" aria-label="Filtrar por tipo de presentación">
+                <button type="button" class="eval-filter-btn ${State.evaluatorPresentationFilter === 'all' ? 'active' : ''}" data-filter="all" onclick="setEvaluatorPresentationFilter('all')">Todos</button>
+                <button type="button" class="eval-filter-btn ${State.evaluatorPresentationFilter === 'oral' ? 'active' : ''}" data-filter="oral" onclick="setEvaluatorPresentationFilter('oral')">Comunicación</button>
+                <button type="button" class="eval-filter-btn ${State.evaluatorPresentationFilter === 'poster' ? 'active' : ''}" data-filter="poster" onclick="setEvaluatorPresentationFilter('poster')">Póster</button>
+              </div>
+            </div>
             <button class="btn btn-success btn-small" onclick="downloadMyEvaluationsPDF()">⬇ Descargar resumen de mis evaluaciones</button>
           </div>
-          ${sortedWorks.length === 0
-            ? `<div class="alert alert-info"><div>No tienes trabajos asignados en este momento.</div></div>`
-            : sortedWorks.map(work => {
-                const p1 = getWorkPhase1Review(work.id, State.currentUser.id);
-                const p2 = getWorkPhase2Review(work.id, State.currentUser.id);
-                let lbl = 'Pendiente';
-                let cls = 'badge-pending';
-                if (p2 && !p2.isDraft) { lbl = 'Completado'; cls = 'badge-completed'; }
-                else if (p2 && p2.isDraft) { lbl = 'Borrador guardado'; cls = 'badge-in-progress'; }
-                else if (p1 && !p1.passed) { lbl = 'No cumple Fase 1 - evaluar igualmente'; cls = 'badge-pending'; }
-                else if (p1) { lbl = 'Fase 1 completada'; cls = 'badge-in-progress'; }
-                const safeId = escapeHtml(work.id);
-                return `<div class="card"><div class="card-header"><div>
-                  <div style="color:var(--text-secondary);font-size:0.875rem;">${escapeHtml(work.code)}</div>
-                  <h3 class="card-title">${escapeHtml(work.title)}</h3>
-                </div></div>
-                <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
-                  <span class="badge badge-in-progress">${getModalityText(work.modality)}</span>
-                  <span class="badge badge-in-progress">${getPresentationTypeText(work.presentationType)}</span>
-                  <span class="badge ${cls}">${lbl}</span>
-                </div>
-                <div style="margin-top:1rem;">
-                  <button class="btn btn-primary btn-small" onclick="selectWork('${safeId}')">
-                    ${lbl === 'Completado' ? 'Ver evaluación' : 'Evaluar'}
-                  </button>
-                </div></div>`;
-              }).join('')}
+          <div class="eval-subbar">
+            <div class="eval-progress-summary">
+              <span>Progreso: <strong>Fase 2: ${f2DoneCount}/${assignedWorks.length}</strong> · <strong>Fase 3: ${f3DoneCount}/${assignedWorks.length}</strong></span>
+            </div>
+            <div class="eval-filter-group" role="group" aria-label="Filtrar por estado de evaluación">
+              <button type="button" class="eval-filter-btn ${State.evaluatorStatusFilter === 'all' ? 'active' : ''}" data-status-filter="all" onclick="setEvaluatorStatusFilter('all')">Todos</button>
+              <button type="button" class="eval-filter-btn ${State.evaluatorStatusFilter === 'pending' ? 'active' : ''}" data-status-filter="pending" onclick="setEvaluatorStatusFilter('pending')">Pendientes F1/F2</button>
+              <button type="button" class="eval-filter-btn ${State.evaluatorStatusFilter === 'need_p3' ? 'active' : ''}" data-status-filter="need_p3" onclick="setEvaluatorStatusFilter('need_p3')">Falta Fase 3</button>
+              <button type="button" class="eval-filter-btn ${State.evaluatorStatusFilter === 'completed' ? 'active' : ''}" data-status-filter="completed" onclick="setEvaluatorStatusFilter('completed')">Completados</button>
+            </div>
+          </div>
+          <div id="evaluatorWorksList">
+            ${renderEvaluatorWorksCards(filteredWorks, assignedWorks.length)}
+          </div>
         </div>`;
     }
 
@@ -716,22 +1031,47 @@
       const p2 = getWorkPhase2Review(work.id, State.currentUser.id);
       const p3 = getWorkPhase3Review(work.id, State.currentUser.id);
       const safeId = escapeHtml(work.id);
+      const inPhase3 = Boolean(p1 && p2 && !p2.isDraft && !State.editPhase2);
+
+      const workBodyHtml = `
+        <div class="work-detail"><div class="work-detail-label">Autores</div><div>${escapeHtml(work.authors || '—')}</div></div>
+        <div class="work-detail"><div class="work-detail-label">Institución</div><div>${escapeHtml(work.institution || '—')}</div></div>
+        <div class="work-detail"><div class="work-detail-label">Modalidad</div><div>${getModalityText(work.modality)}</div></div>
+        <div class="work-detail"><div class="work-detail-label">Tipo de presentación</div><div>${getPresentationTypeText(work.presentationType)}</div></div>
+        <div class="work-detail"><div class="work-detail-label">Resumen</div><div>${escapeHtml(work.abstract || '')}</div></div>
+        <div class="work-detail" style="display:flex;gap:1rem;flex-wrap:wrap;">
+          ${work.filePath ? `<button type="button" class="btn btn-outline btn-small" onclick="downloadWorkFile('${safeId}')">⬇ Descargar texto completo</button>` : ''}
+          <button type="button" class="btn btn-outline btn-small" onclick="downloadWorkPDF('${safeId}')">⬇ Descargar ficha PDF</button>
+        </div>`;
+
       return `${renderHeader()}
         <div class="container" style="padding-top:2rem;padding-bottom:3rem;">
-          <button class="btn btn-outline btn-small" onclick="backToWorksList()" style="margin-bottom:1rem;">← Volver a mis trabajos</button>
-          <div class="card">
-            <div style="color:var(--text-secondary);font-size:0.875rem;margin-bottom:0.5rem;">${escapeHtml(work.code)}</div>
-            <h2 style="margin-bottom:1rem;">${escapeHtml(work.title)}</h2>
-            <div class="work-detail"><div class="work-detail-label">Autores</div><div>${escapeHtml(work.authors || '—')}</div></div>
-            <div class="work-detail"><div class="work-detail-label">Institución</div><div>${escapeHtml(work.institution || '—')}</div></div>
-            <div class="work-detail"><div class="work-detail-label">Modalidad</div><div>${getModalityText(work.modality)}</div></div>
-            <div class="work-detail"><div class="work-detail-label">Tipo de presentación</div><div>${getPresentationTypeText(work.presentationType)}</div></div>
-            <div class="work-detail"><div class="work-detail-label">Resumen</div><div>${escapeHtml(work.abstract || '')}</div></div>
-            <div class="work-detail" style="display:flex;gap:1rem;flex-wrap:wrap;">
-              ${work.filePath ? `<button type="button" class="btn btn-outline" onclick="downloadWorkFile('${safeId}')">⬇ Descargar texto completo</button>` : ''}
-              <button type="button" class="btn btn-outline" onclick="downloadWorkPDF('${safeId}')">⬇ Descargar ficha PDF</button>
+          <div class="eval-top-nav">
+            <button class="btn btn-outline btn-small" onclick="backToWorksList()">← Volver a mis trabajos</button>
+            <div class="eval-guides-inline">
+              <a href="GuiaRapidaEvaluacion.png" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-small">📄 Guía rápida</a>
+              <a href="GuiaRapidaMetodologiaC3.png" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-small">📄 Guía C3</a>
             </div>
           </div>
+          ${inPhase3 ? `
+            <details class="eval-accordion">
+              <summary>
+                <div>
+                  <div style="color:var(--text-secondary);font-size:0.8rem;">${escapeHtml(work.code)} · ${getModalityText(work.modality)} · ${getPresentationTypeText(work.presentationType)}</div>
+                  <div style="font-size:1.1rem;font-weight:700;margin-top:0.15rem;">${escapeHtml(work.title)}</div>
+                </div>
+              </summary>
+              <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);">
+                ${workBodyHtml}
+              </div>
+            </details>
+          ` : `
+            <div class="card">
+              <div style="color:var(--text-secondary);font-size:0.875rem;margin-bottom:0.5rem;">${escapeHtml(work.code)}</div>
+              <h2 style="margin-bottom:1rem;">${escapeHtml(work.title)}</h2>
+              ${workBodyHtml}
+            </div>
+          `}
           ${!p1 ? renderPhase1Form(work) :
             (() => {
               const avisoFase1 = !p1.passed ? renderPhase1RejectedBanner(p1) : '';
@@ -748,26 +1088,30 @@
 
     function renderPhase1Form(work) {
       return `<div class="card" style="margin-top:1.5rem;">
-        <h3 style="margin-bottom:1rem;">Fase 1: Filtro Inicial</h3>
-        <div class="alert alert-info"><div>Responde las 3 preguntas. Si marcas "NO" en cualquiera, se contactará con el/la autor/a para su modificación.</div></div>
-        <form id="phase1Form">
-          ${[['q1','¿El título es específico y refleja el contenido del trabajo?'],['q2','¿El contenido es aplicable a enfermería y/o a las áreas temáticas del congreso?'],['q3','¿La estructura respeta las normas de presentación?']].map(([name, lbl], i) => `
+        <h3 style="margin-bottom:1rem;">Fase 1: Filtro Formal y Ético</h3>
+        <div class="alert alert-info"><div>Si marcas <strong>«No»</strong> en algún punto, <strong>el trabajo NO se descarta</strong>: avisaremos al autor/a para su rectificación y podrás continuar igualmente con la evaluación científica (Fase 2).</div></div>
+        <form id="phase1Form" oninput="markEvalFormDirty()">
+          ${[
+            ['q1','¿El título es específico y refleja el contenido del trabajo?'],
+            ['q2','¿El contenido es aplicable a enfermería y al ámbito temático del congreso?'],
+            ['q3','¿La estructura es clara, aporta información suficiente para valorar el trabajo y, si procede, menciona aprobación por CEI y aspectos éticos/confidencialidad?']
+          ].map(([name, lbl], i) => `
             <div class="form-group"><label class="form-label">${i+1}. ${lbl}</label>
               <div class="radio-group">
                 <label class="radio-label"><input type="radio" name="${name}" value="true" required><span>Sí</span></label>
                 <label class="radio-label"><input type="radio" name="${name}" value="false" required><span>No</span></label>
               </div>
             </div>`).join('')}
-          <div class="form-group"><label class="form-label">Comentarios (opcional)</label><textarea class="form-textarea" name="comments" placeholder="Observaciones adicionales..."></textarea></div>
-          <button type="button" class="btn btn-primary" style="width:100%;" onclick="doSavePhase1()">Guardar Fase 1</button>
+          <div class="form-group"><label class="form-label">Comentarios (opcional)</label><textarea class="form-textarea" name="comments" placeholder="Si has marcado «No» en alguna pregunta, indica brevemente qué habría que rectificar..."></textarea></div>
+          <button type="button" id="phase1SubmitBtn" class="btn btn-primary" style="width:100%;" onclick="doSavePhase1()">Guardar Fase 1</button>
         </form>
       </div>`;
     }
 
     function renderPhase1RejectedBanner(review) {
       return `<div class="card" style="margin-top:1.5rem;">
-        <h3 style="margin-bottom:1rem;">Fase 1: Filtro Inicial</h3>
-        <div class="alert alert-warning"><div><strong>No cumple los criterios iniciales de elegibilidad</strong><br>Se continúa igualmente con la evaluación científica.</div></div>
+        <h3 style="margin-bottom:1rem;">Fase 1: Filtro Formal y Ético</h3>
+        <div class="alert alert-warning"><div><strong>Incidencia formal/ética registrada para rectificación</strong><br>El trabajo no se descarta: continúa igualmente con la evaluación científica (Fase 2).</div></div>
         <p><strong>Fecha de evaluación:</strong> ${formatDate(review.createdAt)}</p>
         ${review.comments ? `<p style="margin-top:0.5rem;"><strong>Comentarios:</strong> ${escapeHtml(review.comments)}</p>` : ''}
       </div>`;
@@ -776,64 +1120,129 @@
     // ── Configuración de niveles de puntuación por modalidad ──────────────────
     const SCORE_CFG = {
       investigacion: {
-        c1Innovation:    { max:10, label:'C1. Innovación y relevancia',      desc:'(originalidad, interés, alineación temática, definición del problema)',
+        c1Innovation:    { max:10, label:'C1. Innovación y relevancia',
+                           guide:'¿El tema es relevante para la enfermería en lesión medular y aporta algo novedoso o útil?',
+                           desc:'Valora la originalidad, el interés clínico, la alineación con el congreso y si define bien el problema que aborda.',
                            levels:[{l:'EXCELENTE',r:'9–10',v:9},{l:'BUENO',r:'6–8',v:7},{l:'REGULAR',r:'3–5',v:4},{l:'MALO',r:'0–2',v:1}] },
-        c2Objectives:    { max:5,  label:'C2. Objetivos y coherencia',        desc:'(claridad, concreción, coherencia con el alcance del estudio)',
+        c2Objectives:    { max:5,  label:'C2. Objetivos y coherencia',
+                           guide:'¿Queda claro qué pretende conseguir el estudio y encaja con el contenido?',
+                           desc:'Comprueba que los objetivos estén bien redactados, sean concretos y guarden coherencia con el alcance del trabajo.',
                            levels:[{l:'EXCELENTE',r:'5',v:5},{l:'BUENO',r:'3–4',v:3},{l:'REGULAR',r:'2',v:2},{l:'MALO',r:'0–1',v:0}] },
-        c3Design:        { max:8,  label:'C3a. Diseño',                       desc:'(diseño claramente justificado y apropiado)',
+        c3Design:        { max:8,  label:'C3a. Diseño',
+                           guide:'¿Está bien explicado cómo se ha hecho el trabajo y encaja con su objetivo?',
+                           desc:'En cuantitativo: indica tipo de estudio y cómo evita sesgos (grupo comparador o por qué no aplica). En cualitativo: identifica el enfoque (fenomenología, etnografía…). En revisión: pregunta clara y criterios de inclusión/exclusión.',
                            levels:[{l:'EXCELENTE',r:'7–8',v:7},{l:'BUENO',r:'5–6',v:5},{l:'REGULAR',r:'3–4',v:3},{l:'MALO',r:'0–2',v:1}] },
-        c3Sample:        { max:8,  label:'C3b. Muestra / Fuentes',            desc:'(descripción completa, criterios claros, representativa)',
+        c3Sample:        { max:8,  label:'C3b. Muestra / Fuentes',
+                           guide:'¿Queda claro a quién se ha estudiado o dónde se ha buscado la información?',
+                           desc:'En estudio: describe participantes, criterios, contexto y justificación del tamaño (o saturación en cualitativo / piloto). En revisión: detalla bases de datos, palabras clave, años e idioma de forma reproducible.',
                            levels:[{l:'EXCELENTE',r:'7–8',v:7},{l:'BUENO',r:'5–6',v:5},{l:'REGULAR',r:'3–4',v:3},{l:'MALO',r:'0–2',v:1}] },
-        c3Measurement:   { max:12, label:'C3c. Medición / Validez',           desc:'(variables claramente definidas, instrumentos validados)',
+        c3Measurement:   { max:12, label:'C3c. Medición / Validez',
+                           guide:'¿Son fiables las herramientas o criterios usados para recoger los datos?',
+                           desc:'En cuantitativo: define qué se mide y usa escalas o cuestionarios validados (o justifica su uso). En cualitativo: aporta rigor (triangulación, revisión por pares, notas de campo). En revisión: indica cuántos estudios se seleccionaron y si se evaluó su calidad (PRISMA, CASP, JBI…).',
                            levels:[{l:'EXCELENTE',r:'10–12',v:10},{l:'BUENO',r:'7–9',v:7},{l:'REGULAR',r:'4–6',v:4},{l:'MALO',r:'0–3',v:1}] },
-        c3Analysis:      { max:12, label:'C3d. Análisis',                     desc:'(análisis riguroso y apropiado, bien explicado)',
+        c3Analysis:      { max:12, label:'C3d. Análisis',
+                           guide:'¿Los datos se han analizado de forma ordenada, comprensible y coherente?',
+                           desc:'Explica cómo se llega a los resultados: pruebas estadísticas adecuadas y control de factores que puedan influir (cuantitativo), agrupación clara en temas o categorías (cualitativo) o síntesis bien organizada de los estudios encontrados (revisión).',
                            levels:[{l:'EXCELENTE',r:'10–12',v:10},{l:'BUENO',r:'7–9',v:7},{l:'REGULAR',r:'4–6',v:4},{l:'MALO',r:'0–3',v:1}] },
-        c4Results:       { max:10, label:'C4. Resultados y conclusiones',     desc:'(presentación, coherencia con objetivos, solidez de conclusiones)',
+        c4Results:       { max:10, label:'C4. Resultados y conclusiones',
+                           guide:'¿Los resultados responden a los objetivos y las conclusiones se apoyan en ellos?',
+                           desc:'Valora la claridad al exponer los hallazgos, su coherencia con lo planteado al inicio y que las conclusiones no afirmen más de lo que los datos demuestran.',
                            levels:[{l:'EXCELENTE',r:'9–10',v:9},{l:'BUENO',r:'6–8',v:7},{l:'REGULAR',r:'3–5',v:4},{l:'MALO',r:'0–2',v:1}] },
-        c5Utility:       { max:5,  label:'C5. Utilidad / Aplicabilidad',      desc:'(utilidad para futuras investigaciones, extrapolabilidad)',
+        c5Utility:       { max:5,  label:'C5. Utilidad / Aplicabilidad',
+                           guide:'¿Aporta valor práctico a los cuidados o abre líneas útiles para futuras investigaciones?',
+                           desc:'Valora si los hallazgos pueden trasladarse a la práctica enfermera o servir de base para otros centros y estudios.',
                            levels:[{l:'EXCELENTE',r:'5',v:5},{l:'BUENO',r:'3–4',v:3},{l:'REGULAR',r:'2',v:2},{l:'MALO',r:'0–1',v:0}] },
       },
       caso_clinico: {
-        c1Innovation:    { max:10, label:'C1. Pertinencia e innovación',      desc:'(interés del caso/experiencia, problema relevante, aportación diferencial)',
+        c1Innovation:    { max:10, label:'C1. Pertinencia e innovación',
+                           guide:'¿El caso o experiencia aborda un problema relevante y aporta una mejora interesante?',
+                           desc:'Valora el interés asistencial de la situación presentada y qué aporta de diferente o valioso para enfermería.',
                            levels:[{l:'EXCELENTE',r:'9–10',v:9},{l:'BUENO',r:'6–8',v:7},{l:'REGULAR',r:'3–5',v:4},{l:'MALO',r:'0–2',v:1}] },
-        c2Objectives:    { max:5,  label:'C2. Objetivos y enfoque',           desc:'(claridad, concreción, qué se quería resolver/mejorar y a quién aplica)',
+        c2Objectives:    { max:5,  label:'C2. Objetivos y enfoque',
+                           guide:'¿Queda claro qué se quería mejorar o resolver y a qué pacientes o unidad aplica?',
+                           desc:'Comprueba que el propósito del caso o experiencia sea concreto y fácil de entender.',
                            levels:[{l:'EXCELENTE',r:'5',v:5},{l:'BUENO',r:'3–4',v:3},{l:'REGULAR',r:'2',v:2},{l:'MALO',r:'0–1',v:0}] },
-        c3Description:   { max:8,  label:'C3a. Descripción',                  desc:'(descripción completa y estructurada)',
+        c3Description:   { max:8,  label:'C3a. Descripción',
+                           guide:'¿Se entiende bien el caso o experiencia de principio a fin?',
+                           desc:'Presenta la situación de forma ordenada y completa: paciente o unidad participante, problema detectado, qué cuidados o cambios se aplicaron y qué se observó.',
                            levels:[{l:'EXCELENTE',r:'7–8',v:7},{l:'BUENO',r:'5–6',v:5},{l:'REGULAR',r:'3–4',v:3},{l:'MALO',r:'0–2',v:1}] },
-        c3Selection:     { max:8,  label:'C3b. Selec. / Contexto',            desc:'(criterios claros, contexto bien explicado)',
+        c3Selection:     { max:8,  label:'C3b. Selec. / Contexto',
+                           guide:'¿Está justificado por qué se eligió este caso o experiencia y en qué entorno ocurre?',
+                           desc:'Explica el contexto asistencial (unidad, centro, recursos) y por qué la situación presentada resulta relevante o útil para la práctica enfermera.',
                            levels:[{l:'EXCELENTE',r:'7–8',v:7},{l:'BUENO',r:'5–6',v:5},{l:'REGULAR',r:'3–4',v:3},{l:'MALO',r:'0–2',v:1}] },
-        c3Intervention:  { max:10, label:'C3c. Interv. / Proceso',            desc:'(proceso detallado, replicable, fundamentado)',
+        c3Intervention:  { max:10, label:'C3c. Interv. / Proceso',
+                           guide:'¿Podría otra enfermera replicar esta intervención en su unidad con lo que se explica?',
+                           desc:'Detalla paso a paso los cuidados, protocolo o mejora aplicada, con base clínica o científica y bien adaptada al entorno asistencial.',
                            levels:[{l:'EXCELENTE',r:'9–10',v:9},{l:'BUENO',r:'6–8',v:7},{l:'REGULAR',r:'3–5',v:4},{l:'MALO',r:'0–2',v:1}] },
-        c3Indicators:    { max:9,  label:'C3d. Ind. / Resultados',            desc:'(indicadores claros y medidos objetivamente)',
+        c3Indicators:    { max:9,  label:'C3d. Ind. / Resultados',
+                           guide:'¿Explica cómo se midió o evaluó si la intervención funcionó?',
+                           desc:'Especifica qué indicadores objetivos, escalas o cambios observables (antes/después, tiempos, evolución, satisfacción) se usaron para valorar el impacto.',
                            levels:[{l:'EXCELENTE',r:'8–9',v:8},{l:'BUENO',r:'5–7',v:6},{l:'REGULAR',r:'3–4',v:3},{l:'MALO',r:'0–2',v:1}] },
-        c4Results:       { max:10, label:'C4. Resultados y conclusiones',     desc:'(resultados medibles, reflexión crítica, limitaciones, solidez conclusiones)',
+        c4Results:       { max:10, label:'C4. Resultados y conclusiones',
+                           guide:'¿Los resultados están bien presentados y las conclusiones son realistas y críticas?',
+                           desc:'Valora la claridad de los resultados obtenidos, la coherencia con el objetivo inicial y una reflexión honesta sobre aprendizajes y limitaciones.',
                            levels:[{l:'EXCELENTE',r:'9–10',v:9},{l:'BUENO',r:'6–8',v:7},{l:'REGULAR',r:'3–5',v:4},{l:'MALO',r:'0–2',v:1}] },
-        c5Utility:       { max:10, label:'C5. Utilidad / Aplicabilidad',      desc:'(utilidad para futuras investigaciones, extrapolabilidad)',
+        c5Utility:       { max:10, label:'C5. Utilidad / Aplicabilidad',
+                           guide:'¿Sirve este caso o experiencia para mejorar los cuidados en otras unidades o centros?',
+                           desc:'Valora la aplicabilidad directa a la práctica asistencial, la mejora en calidad/seguridad de cuidados y su transferibilidad a otros hospitales.',
                            levels:[{l:'EXCELENTE',r:'9–10',v:9},{l:'BUENO',r:'6–8',v:7},{l:'REGULAR',r:'3–5',v:4},{l:'MALO',r:'0–2',v:1}] },
       }
     };
 
+    function parseRangeMinMax(rangeStr) {
+      const parts = String(rangeStr).split('–').map(Number);
+      return parts.length === 2 ? [parts[0], parts[1]] : [parts[0], parts[0]];
+    }
+
+    function matchesLevelRange(val, min, max) {
+      if (Number.isNaN(val)) return false;
+      if (val >= min && val <= max) return true;
+      const floored = Math.floor(val);
+      return floored >= min && floored <= max;
+    }
+
     function selectScore(fieldName, value, btnEl) {
-      const input = document.querySelector(`input[name="${fieldName}"]`);
-      if (input) { input.value = value; }
-      const parent = btnEl.closest('.score-widget');
-      if (parent) parent.querySelectorAll('.score-lvl-btn').forEach(b => b.classList.remove('score-lvl-active'));
-      btnEl.classList.add('score-lvl-active');
+      const widget = btnEl.closest('.score-widget');
+      const input = widget ? widget.querySelector(`input[name="${fieldName}"]`) : document.querySelector(`input[name="${fieldName}"]`);
+      if (input) {
+        input.value = value;
+        highlightScoreBtn(input);
+      }
+      markEvalFormDirty();
+      updateLiveScoreSummary();
+    }
+
+    function stepScore(fieldName, delta, btnEl) {
+      const widget = btnEl.closest('.score-widget');
+      const input = widget ? widget.querySelector(`input[name="${fieldName}"]`) : null;
+      if (!input) return;
+      const max = parseFloat(input.max);
+      const current = input.value === '' ? 0 : parseFloat(input.value);
+      const base = Number.isNaN(current) ? 0 : current;
+      const next = Math.min(max, Math.max(0, Math.round((base + delta) * 2) / 2));
+      input.value = next;
+      highlightScoreBtn(input);
+      markEvalFormDirty();
+      updateLiveScoreSummary();
     }
 
     function scoreWidget(fieldName, cfg, currentVal) {
       const colors = { EXCELENTE:'#059669', BUENO:'#0284c7', REGULAR:'#d97706', MALO:'#dc2626' };
+      const hasVal = currentVal !== undefined && currentVal !== '' && currentVal !== null && !Number.isNaN(Number(currentVal));
+      const numericVal = hasVal ? Number(currentVal) : NaN;
       let activeLevel = -1;
-      if (currentVal !== '' && currentVal !== undefined && currentVal !== null) {
+      if (hasVal) {
         cfg.levels.forEach((lv, i) => {
-          const [mn, mx] = lv.r.includes('–') ? lv.r.split('–').map(Number) : [Number(lv.r), Number(lv.r)];
-          if (Number(currentVal) >= mn && Number(currentVal) <= mx) activeLevel = i;
+          const [mn, mx] = parseRangeMinMax(lv.r);
+          if (matchesLevelRange(numericVal, mn, mx)) activeLevel = i;
         });
       }
       const btns = cfg.levels.map((lv, i) => {
         const col = colors[lv.l] || '#64748b';
+        const [mn, mx] = parseRangeMinMax(lv.r);
         const isActive = i === activeLevel;
         return `<button type="button" class="score-lvl-btn${isActive ? ' score-lvl-active' : ''}"
+          data-level="${lv.l}" data-min="${mn}" data-max="${mx}" data-color="${col}"
           onclick="selectScore('${fieldName}', ${lv.v}, this)"
           style="flex:1;padding:0.5rem 0.25rem;border:2px solid ${col};border-radius:8px;cursor:pointer;
                  background:${isActive ? col : 'white'};color:${isActive ? 'white' : col};
@@ -842,41 +1251,108 @@
         </button>`;
       }).join('');
       return `
-        <div class="score-widget" style="margin-bottom:1.5rem;">
+        <div class="score-widget" data-field="${fieldName}" style="margin-bottom:1.5rem;">
           <div style="display:flex;gap:0.4rem;margin-bottom:0.5rem;">${btns}</div>
-          <div style="display:flex;align-items:center;gap:0.75rem;background:var(--bg);padding:0.6rem 1rem;border-radius:8px;">
-            <span style="flex:1;font-size:0.875rem;color:var(--text-secondary);">${cfg.desc}</span>
-            <input type="number" name="${fieldName}" min="0" max="${cfg.max}" step="0.5"
-              value="${currentVal !== undefined && currentVal !== '' && currentVal !== null ? currentVal : ''}"
-              oninput="highlightScoreBtn(this, '${fieldName}')"
-              required style="width:70px;padding:0.4rem;border:2px solid var(--border);border-radius:6px;
-                              text-align:center;font-weight:700;font-size:1rem;">
-            <span style="font-weight:600;color:var(--text-secondary);">/ ${cfg.max}</span>
+          <div class="score-row-body" style="display:flex;align-items:center;gap:1rem;background:var(--bg);padding:0.75rem 1rem;border-radius:8px;">
+            <div style="flex:1;font-size:0.875rem;color:var(--text-secondary);line-height:1.45;">
+              ${cfg.guide ? `<div style="font-weight:600;color:var(--text);margin-bottom:0.2rem;">${cfg.guide}</div>` : ''}
+              <div>${cfg.desc}</div>
+            </div>
+            <div class="score-stepper">
+              <button type="button" class="score-step-btn" title="Restar 0,5" onclick="stepScore('${fieldName}', -0.5, this)">−</button>
+              <input type="number" name="${fieldName}" min="0" max="${cfg.max}" step="0.5"
+                value="${hasVal ? numericVal : ''}"
+                oninput="highlightScoreBtn(this); markEvalFormDirty(); updateLiveScoreSummary();"
+                required style="width:68px;padding:0.4rem;border:2px solid var(--border);border-radius:6px;
+                                text-align:center;font-weight:700;font-size:1rem;">
+              <button type="button" class="score-step-btn" title="Sumar 0,5" onclick="stepScore('${fieldName}', 0.5, this)">+</button>
+              <span style="font-weight:600;color:var(--text-secondary);min-width:2.6rem;">/ ${cfg.max}</span>
+            </div>
           </div>
         </div>`;
     }
 
     function highlightScoreBtn(inputEl) {
-      const val = parseFloat(inputEl.value);
-      const widget = inputEl.closest('.score-widget');
+      const widget = inputEl ? inputEl.closest('.score-widget') : null;
       if (!widget) return;
+      widget.classList.remove('score-widget-invalid');
+      const raw = inputEl.value.trim();
+      const val = raw === '' ? NaN : parseFloat(raw);
       const btns = widget.querySelectorAll('.score-lvl-btn');
-      btns.forEach(b => b.classList.remove('score-lvl-active'));
-      const colors = { EXCELENTE:'#059669', BUENO:'#0284c7', REGULAR:'#d97706', MALO:'#dc2626' };
+      let matched = false;
       btns.forEach(b => {
-        const rangeText = b.querySelector('span').textContent;
-        const [mn, mx] = rangeText.includes('–') ? rangeText.split('–').map(Number) : [Number(rangeText), Number(rangeText)];
-        const levelName = b.textContent.trim().split('\n')[0].trim();
-        const col = colors[levelName] || '#64748b';
-        if (val >= mn && val <= mx) {
+        const mn = parseFloat(b.dataset.min);
+        const mx = parseFloat(b.dataset.max);
+        const col = b.dataset.color || '#64748b';
+        const isMatch = !Number.isNaN(val) && !matched && matchesLevelRange(val, mn, mx);
+        if (isMatch) {
+          matched = true;
           b.classList.add('score-lvl-active');
           b.style.background = col;
           b.style.color = 'white';
         } else {
+          b.classList.remove('score-lvl-active');
           b.style.background = 'white';
           b.style.color = col;
         }
       });
+    }
+
+    function updateLiveScoreSummary() {
+      const p2Bar = document.getElementById('phase2LiveBar');
+      const p2Form = document.getElementById('phase2Form');
+      if (p2Bar && p2Form && State.selectedWork) {
+        const isInv = State.selectedWork.modality === 'investigacion';
+        const c3Fields = isInv
+          ? ['c3Design','c3Sample','c3Measurement','c3Analysis']
+          : ['c3Description','c3Selection','c3Intervention','c3Indicators'];
+        const allFields = ['c1Innovation','c2Objectives', ...c3Fields, 'c4Results','c5Utility'];
+        let total = 0, c3Sum = 0, filled = 0;
+        allFields.forEach(f => {
+          const raw = getVal(p2Form, f).trim();
+          if (raw !== '') {
+            const v = parseFloat(raw);
+            if (!Number.isNaN(v)) {
+              filled++;
+              total += v;
+              if (c3Fields.includes(f)) c3Sum += v;
+            }
+          }
+        });
+        const c3Max = isInv ? 40 : 35;
+        const c3Min = isInv ? 20 : 17;
+        const eligible = c3Sum >= c3Min;
+        p2Bar.innerHTML = `
+          <div class="score-live-metrics">
+            <span><strong>Fase 2: ${total.toFixed(1)} / 70</strong></span>
+            <span class="score-live-pill score-live-pill-info">${getPhase2Band(total)}</span>
+            <span>C3: <strong>${c3Sum.toFixed(1)} / ${c3Max}</strong></span>
+            <span class="score-live-pill ${eligible ? 'score-live-pill-ok' : 'score-live-pill-warn'}">${eligible ? `✓ Elegible premio (≥ ${c3Min})` : `⚠️ Umbral premio: C3 ≥ ${c3Min}`}</span>
+          </div>
+          <span style="font-size:0.82rem;opacity:0.85;">${filled} / ${allFields.length} criterios</span>`;
+      }
+
+      const p3Bar = document.getElementById('phase3LiveBar');
+      const p3Form = document.getElementById('phase3Form');
+      if (p3Bar && p3Form && State.selectedWork) {
+        const fields = Object.keys(SCORE_CFG_P3);
+        let total3 = 0, filled3 = 0;
+        fields.forEach(f => {
+          const raw = getVal(p3Form, f).trim();
+          if (raw !== '') {
+            const v = parseFloat(raw);
+            if (!Number.isNaN(v)) { filled3++; total3 += v; }
+          }
+        });
+        const p2Review = getWorkPhase2Review(State.selectedWork.id, State.currentUser.id);
+        const f2Total = p2Review ? calculatePhase2Score(p2Review).total : 0;
+        p3Bar.innerHTML = `
+          <div class="score-live-metrics">
+            <span><strong>Fase 3: ${total3.toFixed(1)} / 30</strong></span>
+            <span class="score-live-pill score-live-pill-info">Total estimado (F2 + F3): ${(f2Total + total3).toFixed(1)} / 100</span>
+          </div>
+          <span style="font-size:0.82rem;opacity:0.85;">${filled3} / ${fields.length} criterios</span>`;
+      }
     }
 
     function renderPhase2Form(work, existingReview) {
@@ -889,18 +1365,23 @@
         ? ['c3Design','c3Sample','c3Measurement','c3Analysis']
         : ['c3Description','c3Selection','c3Intervention','c3Indicators'];
       const c3max = isInv ? 40 : 35;
+      const c3min = isInv ? 20 : 17;
       const c3label = isInv
         ? 'C3. Rigor metodológico — Diseño / Muestra / Medición / Análisis'
         : 'C3. Rigor metodológico — Descripción / Selección / Intervención / Indicadores';
 
       return `<div class="card" style="margin-top:1.5rem;">
-        <h3 style="margin-bottom:1rem;">Fase 2: Evaluación Científica</h3>
+        <h3 style="margin-bottom:0.5rem;">Fase 2: Evaluación Científica</h3>
         ${review.isDraft === false && !editing ? `
           <div class="alert alert-success"><div>✓ Evaluación completada y enviada el ${formatDate(review.updatedAt)}</div></div>
           ${renderPhase2ReadOnly(work, review)}
         ` : `
+          <p style="color:var(--text-secondary);font-size:0.875rem;margin-bottom:1rem;">
+            Pulsa un nivel para asignar una nota orientativa y ajústala con <strong>− / +</strong> (de 0,5 en 0,5) o escribiendo en la casilla.
+          </p>
           ${review.isDraft && !editing ? `<div class="alert alert-warning"><div>⚠️ Tienes un borrador guardado. Completa y envía la evaluación definitiva.</div></div>` : ''}
           ${editing ? `<button type="button" class="btn btn-outline btn-small" onclick="cancelEditPhase2()" style="margin-bottom:0.75rem;">Cancelar edición</button>` : ''}
+          <div id="phase2FormError" style="display:none;background:#fee2e2;color:#991b1b;border-left:4px solid #ef4444;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1rem;"></div>
 
           <form id="phase2Form">
             <div class="form-group">
@@ -914,9 +1395,12 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label" style="font-size:1.05rem;font-weight:700;color:var(--primary);">
-                ${c3label} <span style="font-size:0.875rem;font-weight:400;">(máx. ${c3max} pts)</span>
-              </label>
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+                <label class="form-label" style="font-size:1.05rem;font-weight:700;color:var(--primary);margin-bottom:0;">
+                  ${c3label} <span style="font-size:0.875rem;font-weight:400;">(máx. ${c3max} pts · mínimo ${c3min} para premio)</span>
+                </label>
+                <a href="GuiaRapidaMetodologiaC3.png" target="_blank" rel="noopener noreferrer" style="font-size:0.82rem;color:var(--primary);font-weight:600;text-decoration:none;">📄 Ver guía visual C3 ↗</a>
+              </div>
               ${c3fields.map(f => `
                 <div style="margin-bottom:0.5rem;">
                   <label class="form-label" style="font-size:0.9rem;font-weight:600;margin-bottom:0.25rem;">${cfg[f].label}</label>
@@ -936,12 +1420,14 @@
 
             <div class="form-group">
               <label class="form-label">Observaciones del evaluador</label>
-              <textarea class="form-textarea" name="comments" placeholder="Comentarios adicionales...">${escapeHtml(review.comments || '')}</textarea>
+              <textarea class="form-textarea" name="comments" oninput="markEvalFormDirty()" placeholder="Comentarios adicionales...">${escapeHtml(review.comments || '')}</textarea>
             </div>
 
-            <div style="display:flex;gap:1rem;">
-              <button type="button" class="btn btn-secondary" onclick="doSavePhase2(true)" style="flex:1;">Guardar borrador</button>
-              <button type="button" class="btn btn-success" onclick="doSavePhase2(false)" style="flex:1;">Enviar evaluación definitiva</button>
+            <div id="phase2LiveBar" class="score-live-bar"></div>
+
+            <div class="eval-action-row">
+              <button type="button" id="phase2DraftBtn" class="btn btn-secondary" onclick="doSavePhase2(true)" style="flex:1;">Guardar borrador</button>
+              <button type="button" id="phase2SubmitBtn" class="btn btn-success" onclick="doSavePhase2(false)" style="flex:1;">Enviar evaluación definitiva</button>
             </div>
           </form>
         `}
@@ -950,48 +1436,70 @@
 
     function renderPhase2ReadOnly(work, review) {
       const { c3Subtotal, total, eligible } = calculatePhase2Score(review);
-      const isInv = work.modality === 'investigacion';
+      const isInv = (review.modality || work.modality) === 'investigacion';
+      const fmt = v => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : v;
       return `<div style="margin-top:1rem;">
-        <div class="criterion-row"><span>C1. ${isInv ? 'Innovación y relevancia' : 'Pertinencia e innovación'}</span><strong>${review.c1Innovation} / 10</strong></div>
-        <div class="criterion-row"><span>C2. Objetivos y ${isInv ? 'coherencia' : 'enfoque'}</span><strong>${review.c2Objectives} / 5</strong></div>
-        <div class="criterion-row"><span>C3. Rigor metodológico</span><strong>${c3Subtotal} / ${isInv ? '40' : '35'}</strong></div>
+        <div class="criterion-row"><span>C1. ${isInv ? 'Innovación y relevancia' : 'Pertinencia e innovación'}</span><strong>${fmt(review.c1Innovation)} / 10</strong></div>
+        <div class="criterion-row"><span>C2. Objetivos y ${isInv ? 'coherencia' : 'enfoque'}</span><strong>${fmt(review.c2Objectives)} / 5</strong></div>
+        <div class="criterion-row"><span>C3. Rigor metodológico</span><strong>${c3Subtotal.toFixed(1)} / ${isInv ? '40' : '35'}</strong></div>
         ${isInv
-          ? `<div style="margin-left:1rem;font-size:0.875rem;color:var(--text-secondary);"><div>Diseño: ${review.c3Design}/8</div><div>Muestra: ${review.c3Sample}/8</div><div>Medición: ${review.c3Measurement}/12</div><div>Análisis: ${review.c3Analysis}/12</div></div>`
-          : `<div style="margin-left:1rem;font-size:0.875rem;color:var(--text-secondary);"><div>Descripción: ${review.c3Description}/8</div><div>Selección: ${review.c3Selection}/8</div><div>Intervención: ${review.c3Intervention}/10</div><div>Indicadores: ${review.c3Indicators}/9</div></div>`}
-        <div class="criterion-row"><span>C4. Resultados y conclusiones</span><strong>${review.c4Results} / 10</strong></div>
-        <div class="criterion-row"><span>C5. Utilidad / Aplicabilidad</span><strong>${review.c5Utility} / ${isInv ? '5' : '10'}</strong></div>
-        <div class="score-display">Puntuación Total Fase 2: ${total.toFixed(2)} / 70</div>
-        <div class="alert ${eligible ? 'alert-success' : 'alert-warning'}"><div>${eligible ? '✓ Trabajo elegible para premio' : `⚠️ No elegible (C3 < ${isInv ? '20' : '17'})`}</div></div>
+          ? `<div style="margin-left:1rem;font-size:0.875rem;color:var(--text-secondary);"><div>Diseño: ${fmt(review.c3Design)}/8</div><div>Muestra: ${fmt(review.c3Sample)}/8</div><div>Medición: ${fmt(review.c3Measurement)}/12</div><div>Análisis: ${fmt(review.c3Analysis)}/12</div></div>`
+          : `<div style="margin-left:1rem;font-size:0.875rem;color:var(--text-secondary);"><div>Descripción: ${fmt(review.c3Description)}/8</div><div>Selección: ${fmt(review.c3Selection)}/8</div><div>Intervención: ${fmt(review.c3Intervention)}/10</div><div>Indicadores: ${fmt(review.c3Indicators)}/9</div></div>`}
+        <div class="criterion-row"><span>C4. Resultados y conclusiones</span><strong>${fmt(review.c4Results)} / 10</strong></div>
+        <div class="criterion-row"><span>C5. Utilidad / Aplicabilidad</span><strong>${fmt(review.c5Utility)} / ${isInv ? '5' : '10'}</strong></div>
+        <div class="score-display">Puntuación Total Fase 2: ${total.toFixed(2)} / 70 · ${getPhase2Band(total)}</div>
+        <div class="alert ${eligible ? 'alert-success' : 'alert-warning'}"><div>${eligible ? '✓ En tu evaluación alcanza el umbral metodológico para premio' : `⚠️ En tu evaluación C3 está por debajo de ${isInv ? '20' : '17'} (la elegibilidad final se calcula con la media de C3 de todas las evaluadoras)`}</div></div>
         ${review.comments ? `<div style="margin-top:1rem;"><strong>Observaciones:</strong><p style="margin-top:0.5rem;">${escapeHtml(review.comments)}</p></div>` : ''}
         <div style="margin-top:1rem;"><button class="btn btn-secondary btn-small" onclick="editPhase2()">Editar Fase 2</button></div>
       </div>`;
     }
 
     const SCORE_CFG_P3 = {
-      c1Clarity:        { max:8, label:'C1. Claridad y estructura',        desc:'(presentación sencilla, lógica, transmite visión global)',
-                          levels:[{l:'EXCELENTE',r:'7–8',v:7},{l:'BUENO',r:'5–6',v:5},{l:'REGULAR',r:'3–4',v:3},{l:'MALO',r:'0–2',v:0}] },
-      c2Mastery:        { max:8, label:'C2. Dominio y lenguaje',           desc:'(uso adecuado del lenguaje técnico, tono, síntesis)',
-                          levels:[{l:'EXCELENTE',r:'7–8',v:7},{l:'BUENO',r:'5–6',v:5},{l:'REGULAR',r:'3–4',v:3},{l:'MALO',r:'0–2',v:0}] },
-      c3TimeManagement: { max:7, label:'C3. Ajuste al tiempo',             desc:'(cumplimiento estricto del tiempo asignado)',
+      c1Clarity:        { max:8, label:'C1. Claridad y estructura',
+                          guide:'¿La exposición se sigue con facilidad y tiene un hilo lógico?',
+                          desc:'Presentación ordenada, comprensible y que transmite con claridad lo esencial del trabajo.',
+                          levels:[{l:'EXCELENTE',r:'7–8',v:7},{l:'BUENO',r:'5–6',v:5},{l:'REGULAR',r:'3–4',v:3},{l:'MALO',r:'0–2',v:1}] },
+      c2Mastery:        { max:8, label:'C2. Dominio e interacción',
+                          guide:'¿Domina el tema y responde con seguridad a las preguntas?',
+                          desc:'Uso adecuado del lenguaje técnico, tono claro, capacidad de síntesis y soltura al interactuar en la defensa.',
+                          levels:[{l:'EXCELENTE',r:'7–8',v:7},{l:'BUENO',r:'5–6',v:5},{l:'REGULAR',r:'3–4',v:3},{l:'MALO',r:'0–2',v:1}] },
+      c3TimeManagement: { max:7, label:'C3. Gestión del tiempo',
+                          guide:'¿Se ajusta bien al tiempo asignado para la exposición?',
+                          desc:'Cumplimiento estricto del tiempo disponible sin apresurarse ni dejar partes clave sin explicar.',
                           levels:[{l:'EXCELENTE',r:'6–7',v:6},{l:'BUENO',r:'4–5',v:4},{l:'REGULAR',r:'2–3',v:2},{l:'MALO',r:'0–1',v:0}] },
-      c4VisualQuality:  { max:7, label:'C4. Calidad del material visual',  desc:'(diapositivas limpias/legibles, gráficos claros y relevantes)',
+      c4VisualQuality:  { max:7, label:'C4. Calidad del material visual',
+                          guide:'¿Las diapositivas o el póster son claros, legibles y apoyan bien la exposición?',
+                          desc:'Diseño limpio y fácil de leer, sin exceso de texto, con gráficos o tablas relevantes.',
                           levels:[{l:'EXCELENTE',r:'6–7',v:6},{l:'BUENO',r:'4–5',v:4},{l:'REGULAR',r:'2–3',v:2},{l:'MALO',r:'0–1',v:0}] },
     };
 
     function renderPhase3Section(work, p2Review, existingP3) {
       const review = existingP3 || {};
-      return `${renderPhase2ReadOnly(work, p2Review)}
-        <div class="card" style="margin-top:1.5rem;">
-          <h3 style="margin-bottom:0.25rem;">Fase 3: Evaluación Defensa Oral</h3>
+      const p2Stats = calculatePhase2Score(p2Review);
+      const isPoster = work.presentationType === 'poster';
+      const p3Title = isPoster ? 'Fase 3: Evaluación Defensa de Póster' : 'Fase 3: Evaluación Defensa Oral';
+      return `
+        <details class="eval-accordion">
+          <summary>
+            <span>✓ Fase 2 completada: <strong>${p2Stats.total.toFixed(1)} / 70</strong> (C3: ${p2Stats.c3Subtotal.toFixed(1)} / ${(p2Review.modality || work.modality) === 'investigacion' ? '40' : '35'})</span>
+          </summary>
+          ${renderPhase2ReadOnly(work, p2Review)}
+        </details>
+        <div class="card" style="margin-top:1rem;">
+          <h3 style="margin-bottom:0.25rem;">${p3Title}</h3>
           <p style="color:var(--text-secondary);font-size:0.875rem;margin-bottom:1rem;">Máximo 30 puntos — igual para todas las modalidades</p>
-          <div class="alert alert-info"><div>Evalúa la exposición o defensa del trabajo según los 4 criterios.</div></div>
+          <div class="alert alert-info"><div><strong>Solo durante el congreso:</strong> esta fase se completa al presenciar la exposición/defensa. Si estás haciendo la revisión previa desde casa, al enviar la Fase 2 ya has terminado por ahora.</div></div>
           ${review.isDraft === false && !State.editPhase3 ? `
             <div class="alert alert-success"><div>✓ Evaluación Fase 3 completada el ${formatDate(review.updatedAt)}</div></div>
             ${renderPhase3ReadOnly(review)}
             <div style="margin-top:1rem;"><button class="btn btn-secondary btn-small" onclick="editPhase3()">Editar Fase 3</button></div>
           ` : `
+            <p style="color:var(--text-secondary);font-size:0.875rem;margin-bottom:1rem;">
+              Pulsa un nivel para asignar una nota orientativa y ajústala con <strong>− / +</strong> (de 0,5 en 0,5) o escribiendo en la casilla.
+            </p>
             ${review.isDraft ? `<div class="alert alert-warning"><div>⚠️ Tienes un borrador guardado de la Fase 3.</div></div>` : ''}
             ${State.editPhase3 ? `<button type="button" class="btn btn-outline btn-small" onclick="cancelEditPhase3()" style="margin-bottom:0.75rem;">Cancelar edición</button>` : ''}
+            <div id="phase3FormError" style="display:none;background:#fee2e2;color:#991b1b;border-left:4px solid #ef4444;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1rem;"></div>
             <form id="phase3Form">
               ${Object.entries(SCORE_CFG_P3).map(([field, cfg]) => `
                 <div class="form-group">
@@ -1000,11 +1508,12 @@
                 </div>`).join('')}
               <div class="form-group">
                 <label class="form-label">Comentarios sobre la presentación</label>
-                <textarea class="form-textarea" name="comments" placeholder="Observaciones sobre la defensa oral...">${escapeHtml(review.comments || '')}</textarea>
+                <textarea class="form-textarea" name="comments" oninput="markEvalFormDirty()" placeholder="Observaciones sobre la defensa...">${escapeHtml(review.comments || '')}</textarea>
               </div>
-              <div style="display:flex;gap:1rem;">
-                <button type="button" class="btn btn-secondary" onclick="doSavePhase3(true)" style="flex:1;">Guardar borrador</button>
-                <button type="button" class="btn btn-success" onclick="doSavePhase3(false)" style="flex:1;">Enviar evaluación Fase 3</button>
+              <div id="phase3LiveBar" class="score-live-bar"></div>
+              <div class="eval-action-row">
+                <button type="button" id="phase3DraftBtn" class="btn btn-secondary" onclick="doSavePhase3(true)" style="flex:1;">Guardar borrador</button>
+                <button type="button" id="phase3SubmitBtn" class="btn btn-success" onclick="doSavePhase3(false)" style="flex:1;">Enviar evaluación Fase 3</button>
               </div>
             </form>
           `}
@@ -1013,12 +1522,13 @@
 
     function renderPhase3ReadOnly(review) {
       const total = calculatePhase3Score(review);
+      const fmt = v => (v === null || v === undefined || Number.isNaN(Number(v))) ? '—' : v;
       return `<div style="margin-top:1rem;">
-        <div class="criterion-row"><span>C1. Claridad y estructura</span><strong>${review.c1Clarity} / 8</strong></div>
-        <div class="criterion-row"><span>C2. Dominio y lenguaje</span><strong>${review.c2Mastery} / 8</strong></div>
-        <div class="criterion-row"><span>C3. Ajuste al tiempo</span><strong>${review.c3TimeManagement} / 7</strong></div>
-        <div class="criterion-row"><span>C4. Calidad del material visual</span><strong>${review.c4VisualQuality} / 7</strong></div>
-        <div class="score-display">Puntuación Total Fase 3: ${total} / 30</div>
+        <div class="criterion-row"><span>C1. Claridad y estructura</span><strong>${fmt(review.c1Clarity)} / 8</strong></div>
+        <div class="criterion-row"><span>C2. Dominio e interacción</span><strong>${fmt(review.c2Mastery)} / 8</strong></div>
+        <div class="criterion-row"><span>C3. Gestión del tiempo</span><strong>${fmt(review.c3TimeManagement)} / 7</strong></div>
+        <div class="criterion-row"><span>C4. Calidad del material visual</span><strong>${fmt(review.c4VisualQuality)} / 7</strong></div>
+        <div class="score-display">Puntuación Total Fase 3: ${total.toFixed(1)} / 30</div>
         ${review.comments ? `<div style="margin-top:1rem;"><strong>Comentarios:</strong><p style="margin-top:0.5rem;">${escapeHtml(review.comments)}</p></div>` : ''}
       </div>`;
     }
@@ -1053,6 +1563,7 @@
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', applyRankingFilters);
       });
+      updateLiveScoreSummary();
     }
 
     function applyRankingFilters() {
@@ -1231,6 +1742,8 @@
     }
 
     async function logout() {
+      if (State.evalFormDirty && !confirm('Tienes cambios sin guardar en esta evaluación. ¿Seguro que quieres cerrar sesión?')) return;
+      clearEvalFormDirty();
       try {
         if (supabaseClient) await supabaseClient.auth.signOut();
       } catch (e) {
@@ -1240,27 +1753,48 @@
       State.currentUser = null;
       State.currentView = 'login';
       State.selectedWork = null;
+      State.evaluatorSearch = '';
+      State.evaluatorPresentationFilter = 'all';
+      State.evaluatorStatusFilter = 'all';
       State.editPhase2 = false;
       State.editPhase3 = false;
       render();
     }
 
-    function editPhase2() { State.editPhase2 = true; State.editPhase3 = false; render(); }
-    function editPhase3() { State.editPhase3 = true; render(); }
-    function cancelEditPhase2() { State.editPhase2 = false; render(); }
-    function cancelEditPhase3() { State.editPhase3 = false; render(); }
+    function editPhase2() { clearEvalFormDirty(); State.editPhase2 = true; State.editPhase3 = false; render(); }
+    function editPhase3() { clearEvalFormDirty(); State.editPhase3 = true; render(); }
+    function cancelEditPhase2() {
+      if (State.evalFormDirty && !confirm('Tienes cambios sin guardar en Fase 2. ¿Descartarlos?')) return;
+      clearEvalFormDirty();
+      State.editPhase2 = false;
+      render();
+    }
+    function cancelEditPhase3() {
+      if (State.evalFormDirty && !confirm('Tienes cambios sin guardar en Fase 3. ¿Descartarlos?')) return;
+      clearEvalFormDirty();
+      State.editPhase3 = false;
+      render();
+    }
 
     function selectWork(workId) {
       if (State.currentUser.role === 'evaluador' && !DB.assignments.some(a => a.workId === workId && a.evaluatorId === State.currentUser.id)) {
         alert('No tienes permiso para acceder a ese trabajo.');
         return;
       }
+      clearEvalFormDirty();
       State.selectedWork = DB.works.find(w => w.id === workId);
       State.editPhase2 = false;
       State.editPhase3 = false;
       render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    function backToWorksList() { State.selectedWork = null; render(); }
+    function backToWorksList() {
+      if (State.evalFormDirty && !confirm('Tienes cambios sin guardar en esta evaluación. ¿Seguro que quieres salir sin guardar?')) return;
+      clearEvalFormDirty();
+      State.selectedWork = null;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
     // ============================================
     // DESCARGA SEGURA DE ARCHIVOS PRIVADOS (SIGNED URL)
@@ -1298,18 +1832,24 @@
     function savePhase1(event) { if (event) event.preventDefault(); doSavePhase1(); }
 
     async function doSavePhase1() {
+      if (isSavingReview) return;
+      const btn = document.getElementById('phase1SubmitBtn');
       try {
         const form = document.getElementById('phase1Form');
         const q1el = form.querySelector('input[name="q1"]:checked');
         const q2el = form.querySelector('input[name="q2"]:checked');
         const q3el = form.querySelector('input[name="q3"]:checked');
         const commentsEl = form.querySelector('textarea[name="comments"]');
-        if (!q1el || !q2el || !q3el) { alert('Por favor responde todas las preguntas.'); return; }
+        if (!q1el || !q2el || !q3el) { alert('Por favor responde las 3 preguntas antes de continuar.'); return; }
+
+        isSavingReview = true;
+        if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+
         const q1 = q1el.value === 'true', q2 = q2el.value === 'true', q3 = q3el.value === 'true';
         const passed = q1 && q2 && q3;
         const existingP1 = DB.phase1Reviews.find(r => r.workId === State.selectedWork.id && r.evaluatorId === State.currentUser.id);
         const p1 = {
-          id: existingP1 ? existingP1.id : ('phase1-' + Date.now()),
+          id: existingP1 ? existingP1.id : ('phase1-' + State.selectedWork.id + '-' + State.currentUser.id),
           workId: State.selectedWork.id,
           evaluatorId: State.currentUser.id,
           q1TitleSpecific: q1,
@@ -1317,7 +1857,7 @@
           q3StructureNorms: q3,
           passed,
           comments: commentsEl ? commentsEl.value : '',
-          createdAt: new Date()
+          createdAt: existingP1 ? existingP1.createdAt : new Date()
         };
         await sbUpsert('phase1_reviews', {
           id: p1.id,
@@ -1331,9 +1871,20 @@
         });
         if (existingP1) { const i = DB.phase1Reviews.indexOf(existingP1); DB.phase1Reviews.splice(i, 1); }
         DB.phase1Reviews.push(p1);
-        alert(passed ? '✓ Fase 1 completada. Puedes proceder con la evaluación científica.' : '⚠️ No cumple los criterios iniciales de Fase 1. Puedes continuar igualmente con la evaluación científica.');
+        clearEvalFormDirty();
+        showToast(
+          passed ? '✓ Fase 1 guardada. Ya puedes continuar con la Fase 2.' : 'Incidencia registrada en Fase 1. Puedes continuar con la Fase 2.',
+          passed ? 'success' : 'warning'
+        );
         render();
-      } catch (e) { console.error('doSavePhase1 error:', e); alert('Error: ' + e.message); }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) {
+        console.error('doSavePhase1 error:', e);
+        alert('Error guardando Fase 1: ' + e.message);
+        if (btn) { btn.disabled = false; btn.textContent = 'Guardar Fase 1'; }
+      } finally {
+        isSavingReview = false;
+      }
     }
 
     function savePhase2(event, isDraft) { if (event) event.preventDefault(); doSavePhase2(isDraft); }
@@ -1343,39 +1894,97 @@
       return el ? el.value : '';
     }
 
+    function validateScoreFields(form, fieldConfigMap, isDraft, errorBoxId) {
+      const errBox = document.getElementById(errorBoxId);
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      form.querySelectorAll('.score-widget-invalid').forEach(el => el.classList.remove('score-widget-invalid'));
+
+      const parsed = {};
+      for (const [field, cfg] of Object.entries(fieldConfigMap)) {
+        const raw = getVal(form, field).trim();
+        if (raw === '') {
+          if (!isDraft) {
+            const widget = form.querySelector(`.score-widget[data-field="${field}"]`);
+            if (widget) {
+              widget.classList.add('score-widget-invalid');
+              widget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              const input = widget.querySelector('input');
+              if (input) input.focus();
+            }
+            const msg = `Falta puntuar «${cfg.label}» (valor entre 0 y ${cfg.max}).`;
+            if (errBox) { errBox.style.display = 'block'; errBox.textContent = msg; }
+            showToast(msg, 'danger');
+            return null;
+          }
+          parsed[field] = null;
+          continue;
+        }
+        const val = parseFloat(raw);
+        if (Number.isNaN(val) || val < 0 || val > cfg.max) {
+          const widget = form.querySelector(`.score-widget[data-field="${field}"]`);
+          if (widget) {
+            widget.classList.add('score-widget-invalid');
+            widget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const input = widget.querySelector('input');
+            if (input) input.focus();
+          }
+          const msg = `Puntuación inválida en «${cfg.label}»: debe estar entre 0 y ${cfg.max}.`;
+          if (errBox) { errBox.style.display = 'block'; errBox.textContent = msg; }
+          showToast(msg, 'danger');
+          return null;
+        }
+        parsed[field] = val;
+      }
+      return parsed;
+    }
+
     async function doSavePhase2(isDraft) {
+      if (isSavingReview) return;
+      const draftBtn = document.getElementById('phase2DraftBtn');
+      const submitBtn = document.getElementById('phase2SubmitBtn');
       try {
-        State.editPhase2 = false;
         const form = document.getElementById('phase2Form');
         if (!form) { alert('Error: formulario no encontrado.'); return; }
         const work = State.selectedWork;
         const isInv = work.modality === 'investigacion';
+        const cfg = SCORE_CFG[work.modality] || SCORE_CFG.investigacion;
+        const fieldsToCheck = isInv
+          ? { c1Innovation: cfg.c1Innovation, c2Objectives: cfg.c2Objectives, c3Design: cfg.c3Design, c3Sample: cfg.c3Sample, c3Measurement: cfg.c3Measurement, c3Analysis: cfg.c3Analysis, c4Results: cfg.c4Results, c5Utility: cfg.c5Utility }
+          : { c1Innovation: cfg.c1Innovation, c2Objectives: cfg.c2Objectives, c3Description: cfg.c3Description, c3Selection: cfg.c3Selection, c3Intervention: cfg.c3Intervention, c3Indicators: cfg.c3Indicators, c4Results: cfg.c4Results, c5Utility: cfg.c5Utility };
+
+        const vals = validateScoreFields(form, fieldsToCheck, isDraft, 'phase2FormError');
+        if (!vals) return;
+
+        isSavingReview = true;
+        if (draftBtn) { draftBtn.disabled = true; if (isDraft) draftBtn.textContent = 'Guardando...'; }
+        if (submitBtn) { submitBtn.disabled = true; if (!isDraft) submitBtn.textContent = 'Enviando...'; }
+
         const existingP2Idx = DB.phase2Reviews.findIndex(r => r.workId === work.id && r.evaluatorId === State.currentUser.id);
-        const existingP2Id = existingP2Idx !== -1 ? DB.phase2Reviews[existingP2Idx].id : null;
+        const existingP2 = existingP2Idx !== -1 ? DB.phase2Reviews[existingP2Idx] : null;
         const review = {
-          id: existingP2Id || ('phase2-' + Date.now()),
+          id: existingP2 ? existingP2.id : ('phase2-' + work.id + '-' + State.currentUser.id),
           workId: work.id,
           evaluatorId: State.currentUser.id,
           modality: work.modality,
-          c1Innovation: parseFloat(getVal(form, 'c1Innovation')),
-          c2Objectives: parseFloat(getVal(form, 'c2Objectives')),
-          c4Results: parseFloat(getVal(form, 'c4Results')),
-          c5Utility: parseFloat(getVal(form, 'c5Utility')),
+          c1Innovation: vals.c1Innovation,
+          c2Objectives: vals.c2Objectives,
+          c4Results: vals.c4Results,
+          c5Utility: vals.c5Utility,
           comments: getVal(form, 'comments'),
           isDraft,
-          createdAt: new Date(),
+          createdAt: existingP2 ? existingP2.createdAt : new Date(),
           updatedAt: new Date()
         };
         if (isInv) {
-          review.c3Design = parseFloat(getVal(form, 'c3Design'));
-          review.c3Sample = parseFloat(getVal(form, 'c3Sample'));
-          review.c3Measurement = parseFloat(getVal(form, 'c3Measurement'));
-          review.c3Analysis = parseFloat(getVal(form, 'c3Analysis'));
+          review.c3Design = vals.c3Design;
+          review.c3Sample = vals.c3Sample;
+          review.c3Measurement = vals.c3Measurement;
+          review.c3Analysis = vals.c3Analysis;
         } else {
-          review.c3Description = parseFloat(getVal(form, 'c3Description'));
-          review.c3Selection = parseFloat(getVal(form, 'c3Selection'));
-          review.c3Intervention = parseFloat(getVal(form, 'c3Intervention'));
-          review.c3Indicators = parseFloat(getVal(form, 'c3Indicators'));
+          review.c3Description = vals.c3Description;
+          review.c3Selection = vals.c3Selection;
+          review.c3Intervention = vals.c3Intervention;
+          review.c3Indicators = vals.c3Indicators;
         }
         await sbUpsert('phase2_reviews', {
           id: review.id,
@@ -1400,33 +2009,56 @@
         });
         if (existingP2Idx !== -1) DB.phase2Reviews.splice(existingP2Idx, 1);
         DB.phase2Reviews.push(review);
-        if (isDraft) alert('✓ Borrador guardado correctamente.');
-        else { const { eligible } = calculatePhase2Score(review); alert(`✓ Evaluación Fase 2 enviada.\n${eligible ? 'El trabajo es elegible para premio.' : 'No alcanza el umbral metodológico.'}`); }
+        State.editPhase2 = false;
+        clearEvalFormDirty();
+        if (isDraft) {
+          showToast('✓ Borrador de Fase 2 guardado correctamente.', 'success');
+        } else {
+          const { total } = calculatePhase2Score(review);
+          showToast(`✓ Evaluación Fase 2 enviada (${total.toFixed(1)} / 70).`, 'success');
+        }
         render();
-      } catch (e) { console.error('doSavePhase2 error:', e); alert('Error: ' + e.message); }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) {
+        console.error('doSavePhase2 error:', e);
+        alert('Error guardando Fase 2: ' + e.message);
+        if (draftBtn) { draftBtn.disabled = false; draftBtn.textContent = 'Guardar borrador'; }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Enviar evaluación definitiva'; }
+      } finally {
+        isSavingReview = false;
+      }
     }
 
     function savePhase3(event, isDraft) { if (event) event.preventDefault(); doSavePhase3(isDraft); }
 
     async function doSavePhase3(isDraft) {
+      if (isSavingReview) return;
+      const draftBtn = document.getElementById('phase3DraftBtn');
+      const submitBtn = document.getElementById('phase3SubmitBtn');
       try {
-        State.editPhase3 = false;
         const form = document.getElementById('phase3Form');
         if (!form) { alert('Error: formulario no encontrado.'); return; }
+        const vals = validateScoreFields(form, SCORE_CFG_P3, isDraft, 'phase3FormError');
+        if (!vals) return;
+
+        isSavingReview = true;
+        if (draftBtn) { draftBtn.disabled = true; if (isDraft) draftBtn.textContent = 'Guardando...'; }
+        if (submitBtn) { submitBtn.disabled = true; if (!isDraft) submitBtn.textContent = 'Enviando...'; }
+
         const work = State.selectedWork;
         const existingP3Idx = DB.phase3Reviews.findIndex(r => r.workId === work.id && r.evaluatorId === State.currentUser.id);
-        const existingP3Id = existingP3Idx !== -1 ? DB.phase3Reviews[existingP3Idx].id : null;
+        const existingP3 = existingP3Idx !== -1 ? DB.phase3Reviews[existingP3Idx] : null;
         const review = {
-          id: existingP3Id || ('phase3-' + Date.now()),
+          id: existingP3 ? existingP3.id : ('phase3-' + work.id + '-' + State.currentUser.id),
           workId: work.id,
           evaluatorId: State.currentUser.id,
-          c1Clarity: parseFloat(getVal(form, 'c1Clarity')),
-          c2Mastery: parseFloat(getVal(form, 'c2Mastery')),
-          c3TimeManagement: parseFloat(getVal(form, 'c3TimeManagement')),
-          c4VisualQuality: parseFloat(getVal(form, 'c4VisualQuality')),
+          c1Clarity: vals.c1Clarity,
+          c2Mastery: vals.c2Mastery,
+          c3TimeManagement: vals.c3TimeManagement,
+          c4VisualQuality: vals.c4VisualQuality,
           comments: getVal(form, 'comments'),
           isDraft,
-          createdAt: new Date(),
+          createdAt: existingP3 ? existingP3.createdAt : new Date(),
           updatedAt: new Date()
         };
         await sbUpsert('phase3_reviews', {
@@ -1443,10 +2075,23 @@
         });
         if (existingP3Idx !== -1) DB.phase3Reviews.splice(existingP3Idx, 1);
         DB.phase3Reviews.push(review);
-        if (isDraft) alert('✓ Borrador Fase 3 guardado.');
-        else alert(`✓ Evaluación Fase 3 completada. Puntuación: ${calculatePhase3Score(review)}/30`);
+        State.editPhase3 = false;
+        clearEvalFormDirty();
+        if (isDraft) {
+          showToast('✓ Borrador de Fase 3 guardado correctamente.', 'success');
+        } else {
+          showToast(`✓ Evaluación Fase 3 completada (${calculatePhase3Score(review).toFixed(1)} / 30).`, 'success');
+        }
         render();
-      } catch (e) { console.error('doSavePhase3 error:', e); alert('Error: ' + e.message); }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) {
+        console.error('doSavePhase3 error:', e);
+        alert('Error guardando Fase 3: ' + e.message);
+        if (draftBtn) { draftBtn.disabled = false; draftBtn.textContent = 'Guardar borrador'; }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Enviar evaluación Fase 3'; }
+      } finally {
+        isSavingReview = false;
+      }
     }
 
     // ============================================
@@ -1854,7 +2499,7 @@
       else if (State.filters.status === 'not-eligible') works = works.filter(w => !w.scores.eligibleForAward);
       works.sort((a, b) => parseFloat(b.scores.finalScore) - parseFloat(a.scores.finalScore));
 
-      const headers = ['Pos','Código','Título','Autores','Institución','Modalidad','Tipo','Fase 2','Fase 3','Puntuación Final','Elegible Premio'];
+      const headers = ['Pos','Código','Título','Autores','Institución','Modalidad','Tipo','Media C3','Fase 2','Fase 3','Puntuación Final','Elegible Premio'];
       const rows = works.map((w, i) => [
         i + 1,
         w.code,
@@ -1863,6 +2508,7 @@
         w.institution || '',
         getModalityText(w.modality),
         getPresentationTypeText(w.presentationType),
+        `${w.scores.avgC3} / ${w.scores.c3Max}`,
         w.scores.avgPhase2,
         w.scores.avgPhase3,
         w.scores.finalScore,
@@ -2068,8 +2714,9 @@
       showCreateWorkForm, hideWorkForm, showEditWorkForm,
       showAssignForm, hideAssignForm, saveAssignments, doSaveAssignments,
       selectWork, backToWorksList,
+      onEvaluatorSearchInput, setEvaluatorPresentationFilter, setEvaluatorStatusFilter, clearEvaluatorFilters,
       savePhase1, doSavePhase1, savePhase2, doSavePhase2, savePhase3, doSavePhase3,
-      selectScore, highlightScoreBtn,
+      selectScore, stepScore, highlightScoreBtn, updateLiveScoreSummary, markEvalFormDirty,
       editPhase2, editPhase3, cancelEditPhase2, cancelEditPhase3,
       downloadRankingExcel, downloadWorkPDF, downloadWorksListPDF, downloadMyEvaluationsPDF
     });
