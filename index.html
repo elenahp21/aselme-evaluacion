@@ -861,6 +861,8 @@
         hideWorkForm();
         hideUserForm();
         hideCredentialsModal();
+        hideBulkDeleteWorksModal();
+        hideBulkDeleteUsersModal();
       }
     });
 
@@ -1195,6 +1197,7 @@
           <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
             <button class="btn btn-primary btn-small" onclick="showCreateWorkForm()">+ Nuevo trabajo</button>
             <button class="btn btn-success btn-small" onclick="downloadWorksListPDF()">⬇ Descargar PDF del listado</button>
+            <button class="btn btn-danger btn-small" onclick="showBulkDeleteWorksModal()" ${DB.works.length === 0 ? 'disabled' : ''}>🗑️ Limpiar congreso anterior</button>
           </div>
         </div>
 
@@ -1269,6 +1272,36 @@
           </div>
         </div>
 
+        <div id="bulkDeleteWorksModal" class="modal-backdrop hidden" onclick="if(event.target===this) hideBulkDeleteWorksModal()">
+          <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="bulkDelWorksTitle">
+            <div class="modal-header">
+              <h4 id="bulkDelWorksTitle">🗑️ Limpiar trabajos del congreso anterior</h4>
+              <button type="button" class="modal-close" aria-label="Cerrar" onclick="hideBulkDeleteWorksModal()">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="alert alert-danger" style="margin-bottom:1rem;">
+                <div><strong>Acción irreversible:</strong> se eliminarán permanentemente los trabajos marcados junto con sus archivos adjuntos, asignaciones y evaluaciones. Desmarca cualquier trabajo que quieras conservar y asegúrate de haber descargado antes el Ranking Excel y el PDF.</div>
+              </div>
+              <div class="assign-quick-actions">
+                <span id="bulkWorksSelectedCount" style="font-size:0.875rem;font-weight:700;color:var(--text-secondary);"></span>
+                <div style="display:flex;gap:0.5rem;">
+                  <button type="button" class="btn btn-outline btn-small" style="padding:0.35rem 0.7rem;font-size:0.8rem;" onclick="toggleAllBulkWorks(true)">Seleccionar todos</button>
+                  <button type="button" class="btn btn-secondary btn-small" style="padding:0.35rem 0.7rem;font-size:0.8rem;" onclick="toggleAllBulkWorks(false)">Quitar todos</button>
+                </div>
+              </div>
+              <div id="bulkWorksList" style="max-height:280px;overflow-y:auto;padding-right:0.25rem;margin-bottom:1rem;"></div>
+              <label class="assign-checkbox-item" style="border-color:#fecdd3;background:#fff1f2;margin-bottom:0;">
+                <input type="checkbox" id="bulkWorksConfirmCheck" onchange="updateBulkWorksSelection()">
+                <span style="font-size:0.88rem;font-weight:600;color:#9f1239;">Confirmo que son trabajos del congreso anterior, que ya he descargado los resultados y deseo eliminarlos permanentemente.</span>
+              </label>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-small" onclick="hideBulkDeleteWorksModal()">Cancelar</button>
+              <button type="button" class="btn btn-danger btn-small" id="bulkDeleteWorksBtn" onclick="doBulkDeleteWorks()" disabled>Eliminar seleccionados</button>
+            </div>
+          </div>
+        </div>
+
         <div class="table-container" style="margin-top:1rem;">
           <table>
             <thead><tr><th>Código</th><th>Título</th><th>Autor/a</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Estado</th><th>Evaluaciones</th><th>Acciones</th></tr></thead>
@@ -1284,10 +1317,14 @@
         return a.username.localeCompare(b.username, undefined, { numeric: true, sensitivity: 'base' });
       });
       const activeAdmins = users.filter(u => u.role === 'admin' && u.active);
+      const evaluatorsCount = users.filter(u => u.role !== 'admin').length;
       return `<div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
           <h3 style="margin:0;">Gestión de Usuarios</h3>
-          <button class="btn btn-primary btn-small" onclick="showCreateUserForm()">+ Nuevo usuario</button>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-small" onclick="showCreateUserForm()">+ Nuevo usuario</button>
+            <button class="btn btn-danger btn-small" onclick="showBulkDeleteUsersModal()" ${evaluatorsCount === 0 ? 'disabled' : ''}>🗑️ Limpiar evaluadoras anteriores</button>
+          </div>
         </div>
 
         <div id="userFormContainer" class="modal-backdrop hidden" onclick="if(event.target===this) hideUserForm()">
@@ -1330,6 +1367,36 @@
           </div>
         </div>
 
+        <div id="bulkDeleteUsersModal" class="modal-backdrop hidden" onclick="if(event.target===this) hideBulkDeleteUsersModal()">
+          <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="bulkDelUsersTitle">
+            <div class="modal-header">
+              <h4 id="bulkDelUsersTitle">🗑️ Limpiar evaluadoras del congreso anterior</h4>
+              <button type="button" class="modal-close" aria-label="Cerrar" onclick="hideBulkDeleteUsersModal()">✕</button>
+            </div>
+            <div class="modal-body">
+              <div class="alert alert-danger" style="margin-bottom:1rem;">
+                <div><strong>Cierre de congreso:</strong> todas las evaluadoras aparecen marcadas por defecto. <strong>Desmarca a cualquier evaluadora que vaya a repetir el año que viene.</strong> Se eliminarán sus cuentas y, si quedaran, sus asignaciones y evaluaciones del congreso anterior. Las cuentas de Presidenta/Admin nunca aparecen aquí.</div>
+              </div>
+              <div class="assign-quick-actions">
+                <span id="bulkUsersSelectedCount" style="font-size:0.875rem;font-weight:700;color:var(--text-secondary);"></span>
+                <div style="display:flex;gap:0.5rem;">
+                  <button type="button" class="btn btn-outline btn-small" style="padding:0.35rem 0.7rem;font-size:0.8rem;" onclick="toggleAllBulkUsers(true)">Seleccionar todas</button>
+                  <button type="button" class="btn btn-secondary btn-small" style="padding:0.35rem 0.7rem;font-size:0.8rem;" onclick="toggleAllBulkUsers(false)">Quitar todas</button>
+                </div>
+              </div>
+              <div id="bulkUsersList" style="max-height:280px;overflow-y:auto;padding-right:0.25rem;margin-bottom:1rem;"></div>
+              <label class="assign-checkbox-item" style="border-color:#fecdd3;background:#fff1f2;margin-bottom:0;">
+                <input type="checkbox" id="bulkUsersConfirmCheck" onchange="updateBulkUsersSelection()">
+                <span style="font-size:0.88rem;font-weight:600;color:#9f1239;">Confirmo que deseo eliminar permanentemente las evaluadoras seleccionadas del congreso anterior.</span>
+              </label>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-small" onclick="hideBulkDeleteUsersModal()">Cancelar</button>
+              <button type="button" class="btn btn-danger btn-small" id="bulkDeleteUsersBtn" onclick="doBulkDeleteUsers()" disabled>Eliminar seleccionadas</button>
+            </div>
+          </div>
+        </div>
+
         <div class="table-container">
           <table>
             <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Acceso</th><th>Activo</th><th>Cambiar pwd</th><th>Asignados</th><th>Acciones</th></tr></thead>
@@ -1355,7 +1422,7 @@
                     <button class="btn btn-secondary btn-small" onclick="assignUserToAllWorks('${safeId}')">Asignar a todos</button>
                     <button class="btn btn-secondary btn-small" onclick="resetPassword('${safeId}')">Reset pwd</button>
                     <button class="btn btn-warning btn-small" onclick="toggleActive('${safeId}')" ${onlyAdmin ? 'disabled' : ''}>${user.active ? 'Desactivar' : 'Activar'}</button>
-                    <button class="btn btn-danger btn-small" onclick="deleteUser('${safeId}')" ${ac > 0 || hasReviews || onlyAdmin ? 'disabled' : ''}>Eliminar</button>
+                    <button class="btn btn-danger btn-small" onclick="deleteUser('${safeId}')" ${onlyAdmin ? 'disabled' : ''}>Eliminar</button>
                   </div>
                 </td>
               </tr>`;
@@ -2901,16 +2968,193 @@
     }
 
     async function deleteUser(userId) {
-      if (!confirm('¿Eliminar este usuario permanentemente? Esta acción no se puede deshacer.')) return;
+      const user = DB.users.find(u => u.id === userId);
+      if (!user) return;
+      const ac = DB.assignments.filter(a => a.evaluatorId === userId).length;
+      const revCount =
+        DB.phase1Reviews.filter(r => r.evaluatorId === userId).length +
+        DB.phase2Reviews.filter(r => r.evaluatorId === userId).length +
+        DB.phase3Reviews.filter(r => r.evaluatorId === userId).length;
+      const hasData = ac > 0 || revCount > 0;
+      const msg = hasData
+        ? `«${user.fullName}» (${user.username}) todavía tiene ${ac} asignaciones y ${revCount} registros de evaluación del congreso anterior.\n\n¿Seguro que quieres eliminar esta cuenta permanentemente junto con sus asignaciones y evaluaciones?`
+        : `¿Eliminar a «${user.fullName}» (${user.username}) permanentemente? Esta acción no se puede deshacer.`;
+      if (!confirm(msg)) return;
       try {
-        await callAdminUsers({ action: 'delete_user', userId });
+        await callAdminUsers({ action: 'delete_user', userId, force: hasData });
         DB.users = DB.users.filter(u => u.id !== userId);
+        DB.assignments = DB.assignments.filter(a => a.evaluatorId !== userId);
+        DB.phase1Reviews = DB.phase1Reviews.filter(r => r.evaluatorId !== userId);
+        DB.phase2Reviews = DB.phase2Reviews.filter(r => r.evaluatorId !== userId);
+        DB.phase3Reviews = DB.phase3Reviews.filter(r => r.evaluatorId !== userId);
         const scrollY = window.scrollY;
-        showToast('✓ Usuario eliminado.', 'success');
+        showToast('✓ Usuario eliminado correctamente.', 'success');
         render();
         window.scrollTo(0, scrollY);
       } catch (e) {
         alert('Error: ' + e.message);
+      }
+    }
+
+    function showBulkDeleteUsersModal() {
+      const modal = document.getElementById('bulkDeleteUsersModal');
+      const listEl = document.getElementById('bulkUsersList');
+      const confirmCb = document.getElementById('bulkUsersConfirmCheck');
+      if (!modal || !listEl) return;
+      const evaluators = DB.users
+        .filter(u => u.role !== 'admin')
+        .sort((a, b) => a.username.localeCompare(b.username, undefined, { numeric: true, sensitivity: 'base' }));
+      if (evaluators.length === 0) {
+        showToast('No hay evaluadoras para eliminar.', 'warning');
+        return;
+      }
+      listEl.innerHTML = evaluators.map(ev => {
+        const ac = DB.assignments.filter(a => a.evaluatorId === ev.id).length;
+        const p2 = DB.phase2Reviews.filter(r => r.evaluatorId === ev.id && !r.isDraft).length;
+        return `<label class="assign-checkbox-item">
+          <input type="checkbox" name="bulkDeleteUser" value="${escapeHtml(ev.id)}" checked onchange="updateBulkUsersSelection()">
+          <div style="flex:1;">
+            <div style="font-weight:600;color:var(--text);">${escapeHtml(ev.fullName)} <span style="color:var(--text-secondary);font-weight:500;">(${escapeHtml(ev.username)})</span></div>
+            <div style="font-size:0.8rem;color:var(--text-secondary);">${ac} asignaciones · ${p2} evaluaciones F2 · ${ev.active ? 'Activa' : 'Inactiva'}</div>
+          </div>
+        </label>`;
+      }).join('');
+      if (confirmCb) confirmCb.checked = false;
+      modal.classList.remove('hidden');
+      updateBulkUsersSelection();
+    }
+
+    function hideBulkDeleteUsersModal() {
+      const modal = document.getElementById('bulkDeleteUsersModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function toggleAllBulkUsers(checked) {
+      document.querySelectorAll('#bulkUsersList input[name="bulkDeleteUser"]').forEach(cb => { cb.checked = checked; });
+      updateBulkUsersSelection();
+    }
+
+    function updateBulkUsersSelection() {
+      const total = document.querySelectorAll('#bulkUsersList input[name="bulkDeleteUser"]').length;
+      const checked = document.querySelectorAll('#bulkUsersList input[name="bulkDeleteUser"]:checked').length;
+      const confirmed = Boolean(document.getElementById('bulkUsersConfirmCheck')?.checked);
+      const countEl = document.getElementById('bulkUsersSelectedCount');
+      if (countEl) countEl.textContent = `${checked} de ${total} evaluadoras marcadas para eliminar`;
+      const btn = document.getElementById('bulkDeleteUsersBtn');
+      if (btn) {
+        btn.disabled = !(checked > 0 && confirmed);
+        btn.textContent = checked > 0 ? `Eliminar ${checked} evaluadora${checked === 1 ? '' : 's'}` : 'Eliminar seleccionadas';
+      }
+    }
+
+    async function doBulkDeleteUsers() {
+      const selectedIds = Array.from(document.querySelectorAll('#bulkUsersList input[name="bulkDeleteUser"]:checked')).map(cb => cb.value);
+      if (selectedIds.length === 0) return;
+      const btn = document.getElementById('bulkDeleteUsersBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Eliminando...'; }
+      try {
+        const res = await callAdminUsers({ action: 'delete_users_bulk', userIds: selectedIds });
+        const removedSet = new Set(res.deletedIds || selectedIds);
+        DB.users = DB.users.filter(u => !removedSet.has(u.id));
+        DB.assignments = DB.assignments.filter(a => !removedSet.has(a.evaluatorId));
+        DB.phase1Reviews = DB.phase1Reviews.filter(r => !removedSet.has(r.evaluatorId));
+        DB.phase2Reviews = DB.phase2Reviews.filter(r => !removedSet.has(r.evaluatorId));
+        DB.phase3Reviews = DB.phase3Reviews.filter(r => !removedSet.has(r.evaluatorId));
+        hideBulkDeleteUsersModal();
+        showToast(`✓ Eliminadas ${removedSet.size} evaluadoras del congreso anterior.`, 'success');
+        render();
+      } catch (e) {
+        console.error('doBulkDeleteUsers error:', e);
+        alert('Error eliminando evaluadoras: ' + e.message);
+        updateBulkUsersSelection();
+      }
+    }
+
+    function showBulkDeleteWorksModal() {
+      const modal = document.getElementById('bulkDeleteWorksModal');
+      const listEl = document.getElementById('bulkWorksList');
+      const confirmCb = document.getElementById('bulkWorksConfirmCheck');
+      if (!modal || !listEl) return;
+      const sortedWorks = [...DB.works].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
+      if (sortedWorks.length === 0) {
+        showToast('No hay trabajos para eliminar.', 'warning');
+        return;
+      }
+      listEl.innerHTML = sortedWorks.map(w => `
+        <label class="assign-checkbox-item">
+          <input type="checkbox" name="bulkDeleteWork" value="${escapeHtml(w.id)}" checked onchange="updateBulkWorksSelection()">
+          <div style="flex:1;">
+            <div style="font-weight:600;color:var(--text);"><strong>${escapeHtml(w.code)}</strong> · ${escapeHtml(w.title)}</div>
+            <div style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(w.authors || 'Sin autor/a')} · ${getPresentationTypeText(w.presentationType)}</div>
+          </div>
+        </label>`).join('');
+      if (confirmCb) confirmCb.checked = false;
+      modal.classList.remove('hidden');
+      updateBulkWorksSelection();
+    }
+
+    function hideBulkDeleteWorksModal() {
+      const modal = document.getElementById('bulkDeleteWorksModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function toggleAllBulkWorks(checked) {
+      document.querySelectorAll('#bulkWorksList input[name="bulkDeleteWork"]').forEach(cb => { cb.checked = checked; });
+      updateBulkWorksSelection();
+    }
+
+    function updateBulkWorksSelection() {
+      const total = document.querySelectorAll('#bulkWorksList input[name="bulkDeleteWork"]').length;
+      const checked = document.querySelectorAll('#bulkWorksList input[name="bulkDeleteWork"]:checked').length;
+      const confirmed = Boolean(document.getElementById('bulkWorksConfirmCheck')?.checked);
+      const countEl = document.getElementById('bulkWorksSelectedCount');
+      if (countEl) countEl.textContent = `${checked} de ${total} trabajos marcados para eliminar`;
+      const btn = document.getElementById('bulkDeleteWorksBtn');
+      if (btn) {
+        btn.disabled = !(checked > 0 && confirmed);
+        btn.textContent = checked > 0 ? `Eliminar ${checked} trabajo${checked === 1 ? '' : 's'}` : 'Eliminar seleccionados';
+      }
+    }
+
+    async function doBulkDeleteWorks() {
+      const selectedIds = Array.from(document.querySelectorAll('#bulkWorksList input[name="bulkDeleteWork"]:checked')).map(cb => cb.value);
+      if (selectedIds.length === 0) return;
+      const btn = document.getElementById('bulkDeleteWorksBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Eliminando...'; }
+      try {
+        const pathsToRemove = DB.works
+          .filter(w => selectedIds.includes(w.id) && w.filePath)
+          .map(w => w.filePath);
+
+        const delP1 = await supabaseClient.from('phase1_reviews').delete().in('work_id', selectedIds);
+        if (delP1.error) throw delP1.error;
+        const delP2 = await supabaseClient.from('phase2_reviews').delete().in('work_id', selectedIds);
+        if (delP2.error) throw delP2.error;
+        const delP3 = await supabaseClient.from('phase3_reviews').delete().in('work_id', selectedIds);
+        if (delP3.error) throw delP3.error;
+        const delAs = await supabaseClient.from('assignments').delete().in('work_id', selectedIds);
+        if (delAs.error) throw delAs.error;
+        const delW = await supabaseClient.from('works').delete().in('id', selectedIds);
+        if (delW.error) throw delW.error;
+
+        if (pathsToRemove.length > 0) {
+          await supabaseClient.storage.from('work-files').remove(pathsToRemove);
+        }
+
+        const removedSet = new Set(selectedIds);
+        DB.works = DB.works.filter(w => !removedSet.has(w.id));
+        DB.assignments = DB.assignments.filter(a => !removedSet.has(a.workId));
+        DB.phase1Reviews = DB.phase1Reviews.filter(r => !removedSet.has(r.workId));
+        DB.phase2Reviews = DB.phase2Reviews.filter(r => !removedSet.has(r.workId));
+        DB.phase3Reviews = DB.phase3Reviews.filter(r => !removedSet.has(r.workId));
+
+        hideBulkDeleteWorksModal();
+        showToast(`✓ Eliminados ${removedSet.size} trabajos del congreso anterior.`, 'success');
+        render();
+      } catch (e) {
+        console.error('doBulkDeleteWorks error:', e);
+        alert('Error eliminando trabajos: ' + e.message);
+        updateBulkWorksSelection();
       }
     }
 
@@ -3483,6 +3727,8 @@
       saveUser, doSaveUser, deleteUser, resetPassword, toggleActive, assignUserToAllWorks,
       showCreateUserForm, hideUserForm, showEditUserForm,
       showCredentialsModal, hideCredentialsModal, copyCredentialsText,
+      showBulkDeleteUsersModal, hideBulkDeleteUsersModal, toggleAllBulkUsers, updateBulkUsersSelection, doBulkDeleteUsers,
+      showBulkDeleteWorksModal, hideBulkDeleteWorksModal, toggleAllBulkWorks, updateBulkWorksSelection, doBulkDeleteWorks,
       saveWork, doSaveWork, deleteWork, downloadWorkFile,
       showCreateWorkForm, hideWorkForm, showEditWorkForm,
       onAdminWorkSearch, setAdminWorkFilter,
