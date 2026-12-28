@@ -122,6 +122,21 @@
     .eval-toast-warning { background: #92400e; color: #ffffff; }
     .eval-toast-danger { background: #991b1b; color: #ffffff; }
     @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; padding: 1rem; overflow-y: auto; }
+    .modal-dialog { background: var(--surface); border-radius: 14px; width: 100%; max-width: 620px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3); overflow: hidden; animation: toastIn 0.18s ease; }
+    .modal-header { padding: 1.15rem 1.4rem; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .modal-header h4 { font-size: 1.125rem; font-weight: 700; color: var(--text); margin: 0; }
+    .modal-close { background: transparent; border: none; font-size: 1.35rem; line-height: 1; color: var(--text-secondary); cursor: pointer; padding: 0.2rem 0.45rem; border-radius: 6px; }
+    .modal-close:hover { background: var(--bg); color: var(--text); }
+    .modal-body { padding: 1.25rem 1.4rem; overflow-y: auto; flex: 1; }
+    .modal-footer { padding: 1rem 1.4rem; border-top: 1px solid var(--border); display: flex; gap: 0.75rem; justify-content: flex-end; background: var(--bg); }
+    .assign-work-banner { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 1rem; }
+    .assign-inst-alert { margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 6px; font-size: 0.85rem; color: #92400e; }
+    .assign-quick-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+    .assign-checkbox-item { display: flex; align-items: center; gap: 0.65rem; cursor: pointer; padding: 0.65rem 0.9rem; border: 2px solid var(--border); border-radius: 8px; margin-bottom: 0.5rem; transition: all 0.15s; background: var(--surface); }
+    .assign-checkbox-item:has(input:checked) { border-color: var(--primary); background: #eff6ff; }
+    .assign-checkbox-item input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; }
+    .cred-box { background: var(--bg); border: 2px solid var(--border); border-radius: 10px; padding: 1rem 1.15rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
     .work-detail { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
     .work-detail:last-child { border-bottom: none; }
     .work-detail-label { font-weight: 600; color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.25rem; }
@@ -375,6 +390,8 @@
       currentView: 'login',
       selectedWork: null,
       filters: { modality: 'all', presentationType: 'all', status: 'all' },
+      adminWorkSearch: '',
+      adminWorkFilter: 'all',
       evaluatorSearch: '',
       evaluatorPresentationFilter: 'all',
       evaluatorStatusFilter: 'all',
@@ -406,6 +423,15 @@
       if (State.evalFormDirty) {
         e.preventDefault();
         e.returnValue = '';
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        hideAssignForm();
+        hideWorkForm();
+        hideUserForm();
+        hideCredentialsModal();
       }
     });
 
@@ -578,16 +604,27 @@
       const totalWorks = DB.works.length;
       const phase1IncidentsWorks = new Set(DB.phase1Reviews.filter(r => !r.passed).map(r => r.workId)).size;
       const evaluated = DB.works.filter(w => DB.phase2Reviews.some(r => r.workId === w.id && !r.isDraft)).length;
+      const unassigned = DB.works.filter(w => !DB.assignments.some(a => a.workId === w.id)).length;
       return `
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-value">${totalWorks}</div><div class="stat-label">Total trabajos</div></div>
           <div class="stat-card"><div class="stat-value">${evaluated}</div><div class="stat-label">Evaluados (Fase 2)</div></div>
           <div class="stat-card"><div class="stat-value">${Math.max(0, totalWorks - evaluated)}</div><div class="stat-label">Pendientes Fase 2</div></div>
+          <div class="stat-card"><div class="stat-value">${unassigned}</div><div class="stat-label">Sin asignar</div></div>
           <div class="stat-card"><div class="stat-value">${phase1IncidentsWorks}</div><div class="stat-label">Con incidencia Fase 1</div></div>
         </div>
+        <details class="eval-accordion">
+          <summary><span>📘 Guía rápida de gestión del congreso (4 pasos para la Presidenta)</span></summary>
+          <div style="margin-top:0.85rem;padding-top:0.85rem;border-top:1px solid var(--border);font-size:0.92rem;color:var(--text-secondary);line-height:1.65;">
+            <p style="margin-bottom:0.5rem;"><strong style="color:var(--text);">1. Crear evaluadoras (pestaña Usuarios):</strong> pulsa <em>+ Nuevo usuario</em> con nombres genéricos (p. ej. <code>evaluadora1</code>, <code>evaluadora2</code>…) y usa el botón <em>Copiar acceso</em> para enviarles su contraseña temporal por WhatsApp o correo.</p>
+            <p style="margin-bottom:0.5rem;"><strong style="color:var(--text);">2. Subir trabajos (pestaña Trabajos):</strong> pulsa <em>+ Nuevo trabajo</em>, indica código, título, autor/a principal, institución/hospital, modalidad, tipo (Oral/Póster) y adjunta el documento.</p>
+            <p style="margin-bottom:0.5rem;"><strong style="color:var(--text);">3. Asignar evaluadoras evitando conflictos de interés:</strong> pulsa <em>Asignar</em> en cada trabajo. Se abrirá una ventana mostrando la <strong>Institución</strong> del trabajo para que marques a las evaluadoras y excluyas fácilmente a quienes pertenezcan al mismo centro.</p>
+            <p><strong style="color:var(--text);">4. Seguimiento y resultados (Pendientes y Ranking):</strong> controla el avance de Fase 2 y Fase 3 en <em>Pendientes</em> y descarga el Excel oficial en <em>Ranking</em> (la elegibilidad a premio se calcula automáticamente con la <strong>Media C3</strong>).</p>
+          </div>
+        </details>
         <div class="card">
           <h3 style="margin-bottom:1rem;">Resumen de evaluaciones</h3>
-          <p style="color:var(--text-secondary);">Asignaciones totales: ${DB.assignments.length} entre ${DB.users.filter(u => u.role === 'evaluador' && u.active).length} evaluadores activos.</p>
+          <p style="color:var(--text-secondary);">Asignaciones totales: ${DB.assignments.length} entre ${DB.users.filter(u => u.role === 'evaluador' && u.active).length} evaluadoras activas.</p>
         </div>
         <div class="card" style="margin-top:1.5rem;">
           <h3 style="margin-bottom:1rem;">Registros de acceso recientes</h3>
@@ -595,86 +632,238 @@
         </div>`;
     }
 
-    function renderWorksManagement() {
-      const sortedWorks = [...DB.works].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
-      return `<div class="card">
-        <h3 style="margin-bottom:1rem;">Gestión de Trabajos</h3>
-        <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;">
-          <button class="btn btn-primary" onclick="showCreateWorkForm()">+ Nuevo trabajo</button>
-          <button class="btn btn-success" onclick="downloadWorksListPDF()">⬇ Descargar PDF del listado</button>
-        </div>
-        <div id="workFormContainer" class="hidden" style="background:var(--bg);padding:1.5rem;border-radius:8px;margin-bottom:1.5rem;">
-          <h4 id="workFormTitle" style="margin-bottom:1rem;">Nuevo trabajo</h4>
-          <div id="workFormError" style="display:none;background:#fee2e2;color:#991b1b;border-left:4px solid #ef4444;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1rem;"></div>
-          <form id="workForm">
-            <input type="hidden" id="workId">
-            <div class="form-group"><label class="form-label">Código</label><input type="text" id="workCode" class="form-input" placeholder="Ej: T-001"></div>
-            <div class="form-group"><label class="form-label">Título</label><input type="text" id="workTitle" class="form-input" placeholder="Título del trabajo"></div>
-            <div class="form-group"><label class="form-label">Autores</label><input type="text" id="workAuthors" class="form-input" placeholder="Autor1, Autor2..."></div>
-            <div class="form-group"><label class="form-label">Institución / Hospital</label><input type="text" id="workInstitution" class="form-input"></div>
-            <div class="form-group"><label class="form-label">Modalidad</label><select id="workModality" class="form-select"><option value="investigacion">Investigación/Revisión</option><option value="caso_clinico">Caso Clínico/Experiencia</option></select></div>
-            <div class="form-group"><label class="form-label">Tipo de presentación</label><select id="workPresentationType" class="form-select"><option value="oral">Comunicación Oral</option><option value="poster">Póster</option></select></div>
-            <div class="form-group"><label class="form-label">Resumen</label><textarea id="workAbstract" class="form-textarea" placeholder="Resumen del trabajo..."></textarea></div>
-            <div class="form-group"><label class="form-label">Archivo (PDF, DOC, DOCX, ODT... máx. 25 MB)</label><input type="file" id="workFile" class="form-input" accept=".pdf,.doc,.docx,.odt,.ppt,.pptx,.rtf,.txt,.png,.jpg,.jpeg"></div>
-            <div style="display:flex;gap:1rem;">
-              <button type="button" class="btn btn-secondary" onclick="hideWorkForm()" style="flex:1;">Cancelar</button>
-              <button type="button" class="btn btn-success" id="workFormSubmitBtn" onclick="doSaveWork()" style="flex:1;">Guardar</button>
+    function getComputedWorkStatusBadge(work) {
+      const ac = DB.assignments.filter(a => a.workId === work.id).length;
+      const p2 = DB.phase2Reviews.filter(r => r.workId === work.id && !r.isDraft).length;
+      if (ac === 0) return '<span class="badge badge-not-eligible">Sin asignar</span>';
+      if (p2 === 0) return '<span class="badge badge-pending">Pendiente</span>';
+      if (p2 < ac) return '<span class="badge badge-in-progress">En evaluación</span>';
+      return '<span class="badge badge-completed">Evaluado</span>';
+    }
+
+    function getFilteredAdminWorks() {
+      let list = [...DB.works].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
+      if (State.adminWorkFilter === 'oral') list = list.filter(w => w.presentationType === 'oral');
+      else if (State.adminWorkFilter === 'poster') list = list.filter(w => w.presentationType === 'poster');
+      else if (State.adminWorkFilter === 'unassigned') list = list.filter(w => !DB.assignments.some(a => a.workId === w.id));
+
+      const query = normalizeSearchText(State.adminWorkSearch).trim();
+      if (query) {
+        const tokens = query.split(/\s+/).filter(Boolean);
+        list = list.filter(w => {
+          const hay = normalizeSearchText(`${w.code || ''} ${w.title || ''} ${w.authors || ''} ${w.institution || ''}`);
+          return tokens.every(t => hay.includes(t));
+        });
+      }
+      return list;
+    }
+
+    function renderAdminWorksRows(works) {
+      if (works.length === 0) {
+        return `<tr><td colspan="9" style="text-align:center;color:var(--text-secondary);padding:1.5rem;">No hay trabajos que coincidan con la búsqueda o filtro.</td></tr>`;
+      }
+      return works.map(work => {
+        const p2 = DB.phase2Reviews.filter(r => r.workId === work.id && !r.isDraft).length;
+        const p3 = DB.phase3Reviews.filter(r => r.workId === work.id && !r.isDraft).length;
+        const ac = DB.assignments.filter(a => a.workId === work.id).length;
+        const safeId = escapeHtml(work.id);
+        return `<tr>
+          <td><strong>${escapeHtml(work.code)}</strong></td>
+          <td>${escapeHtml(work.title)}${work.filePath ? `<br><button type="button" class="btn btn-outline btn-small" style="margin-top:0.35rem;padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="downloadWorkFile('${safeId}')">⬇ Descargar</button>` : ''}</td>
+          <td>${escapeHtml(work.authors || '')}</td>
+          <td>${escapeHtml(work.institution || '')}</td>
+          <td>${getModalityText(work.modality)}</td>
+          <td>${getPresentationTypeText(work.presentationType)}</td>
+          <td>${getComputedWorkStatusBadge(work)}</td>
+          <td style="white-space:nowrap;font-size:0.85rem;">F2: <strong>${p2}/${ac}</strong><br><span style="color:var(--text-secondary);">F3: ${p3}/${ac}</span></td>
+          <td>
+            <div style="display:flex;flex-direction:column;gap:0.35rem;">
+              <button class="btn btn-small" onclick="showEditWorkForm('${safeId}')">Editar</button>
+              <button class="btn btn-secondary btn-small" onclick="showAssignForm('${safeId}')">Asignar</button>
+              <button class="btn btn-danger btn-small" onclick="deleteWork('${safeId}')">Eliminar</button>
             </div>
-          </form>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateAdminWorksTable() {
+      const tbody = document.getElementById('adminWorksTableBody');
+      if (!tbody) return;
+      const filtered = getFilteredAdminWorks();
+      tbody.innerHTML = renderAdminWorksRows(filtered);
+      const countEl = document.getElementById('adminWorksCount');
+      if (countEl) {
+        const isFiltered = State.adminWorkSearch.trim() !== '' || State.adminWorkFilter !== 'all';
+        countEl.textContent = isFiltered ? `(${filtered.length} de ${DB.works.length})` : `(${DB.works.length})`;
+      }
+      const clearBtn = document.getElementById('adminWorkSearchClear');
+      if (clearBtn) clearBtn.style.display = State.adminWorkSearch ? 'block' : 'none';
+      document.querySelectorAll('.eval-filter-btn[data-admin-work-filter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.adminWorkFilter === State.adminWorkFilter);
+      });
+    }
+
+    function onAdminWorkSearch(val) {
+      State.adminWorkSearch = val;
+      updateAdminWorksTable();
+    }
+
+    function setAdminWorkFilter(val) {
+      State.adminWorkFilter = val;
+      updateAdminWorksTable();
+    }
+
+    function renderWorksManagement() {
+      const filteredWorks = getFilteredAdminWorks();
+      const unassignedCount = DB.works.filter(w => !DB.assignments.some(a => a.workId === w.id)).length;
+      const isFiltered = State.adminWorkSearch.trim() !== '' || State.adminWorkFilter !== 'all';
+      const countText = isFiltered ? `(${filteredWorks.length} de ${DB.works.length})` : `(${DB.works.length})`;
+
+      return `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
+          <div style="display:flex;align-items:baseline;gap:0.5rem;">
+            <h3 style="margin:0;">Gestión de Trabajos</h3>
+            <span id="adminWorksCount" style="color:var(--text-secondary);font-size:0.9rem;">${countText}</span>
+          </div>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-small" onclick="showCreateWorkForm()">+ Nuevo trabajo</button>
+            <button class="btn btn-success btn-small" onclick="downloadWorksListPDF()">⬇ Descargar PDF del listado</button>
+          </div>
         </div>
-        <div id="assignFormContainer" class="hidden" style="background:var(--bg);padding:1.5rem;border-radius:8px;margin-bottom:1.5rem;">
-          <h4 style="margin-bottom:1rem;">Asignar evaluadores</h4>
-          <form id="assignForm">
-            <div id="assignCheckboxes" class="form-group" style="max-height:200px;overflow:auto;"></div>
-            <div style="display:flex;gap:1rem;"><button type="button" class="btn btn-secondary" onclick="hideAssignForm()" style="flex:1;">Cancelar</button><button type="button" class="btn btn-success" id="assignFormBtn" onclick="doSaveAssignments()" style="flex:1;">Guardar</button></div>
-          </form>
+
+        <div class="eval-subbar" style="background:var(--bg);box-shadow:none;border:1px solid var(--border);">
+          <div class="eval-search-wrap" style="max-width:400px;">
+            <input type="text" id="adminWorkSearchInput" class="eval-search-input"
+              value="${escapeHtml(State.adminWorkSearch)}"
+              placeholder="🔍 Buscar por código, título, autor/a o institución..."
+              oninput="onAdminWorkSearch(this.value)">
+            <button type="button" id="adminWorkSearchClear" class="eval-search-clear"
+              style="display:${State.adminWorkSearch ? 'block' : 'none'};"
+              onclick="onAdminWorkSearch(''); const el=document.getElementById('adminWorkSearchInput'); if(el){el.value='';el.focus();}">✕</button>
+          </div>
+          <div class="eval-filter-group" role="group" aria-label="Filtrar trabajos">
+            <button type="button" class="eval-filter-btn ${State.adminWorkFilter === 'all' ? 'active' : ''}" data-admin-work-filter="all" onclick="setAdminWorkFilter('all')">Todos</button>
+            <button type="button" class="eval-filter-btn ${State.adminWorkFilter === 'oral' ? 'active' : ''}" data-admin-work-filter="oral" onclick="setAdminWorkFilter('oral')">Comunicación</button>
+            <button type="button" class="eval-filter-btn ${State.adminWorkFilter === 'poster' ? 'active' : ''}" data-admin-work-filter="poster" onclick="setAdminWorkFilter('poster')">Póster</button>
+            <button type="button" class="eval-filter-btn ${State.adminWorkFilter === 'unassigned' ? 'active' : ''}" data-admin-work-filter="unassigned" onclick="setAdminWorkFilter('unassigned')">Sin asignar (${unassignedCount})</button>
+          </div>
         </div>
-        <div class="table-container" style="margin-top:1.5rem;">
+
+        <div id="workFormContainer" class="modal-backdrop hidden" onclick="if(event.target===this) hideWorkForm()">
+          <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="workFormTitle">
+            <div class="modal-header">
+              <h4 id="workFormTitle">Nuevo trabajo</h4>
+              <button type="button" class="modal-close" aria-label="Cerrar" onclick="hideWorkForm()">✕</button>
+            </div>
+            <div class="modal-body">
+              <div id="workFormError" style="display:none;background:#fee2e2;color:#991b1b;border-left:4px solid #ef4444;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1rem;"></div>
+              <form id="workForm">
+                <input type="hidden" id="workId">
+                <div class="form-group"><label class="form-label">Código</label><input type="text" id="workCode" class="form-input" placeholder="Ej: C001 o P001"></div>
+                <div class="form-group"><label class="form-label">Título</label><input type="text" id="workTitle" class="form-input" placeholder="Título del trabajo"></div>
+                <div class="form-group"><label class="form-label">Autor/a</label><input type="text" id="workAuthors" class="form-input" placeholder="Nombre y apellidos del autor/a principal"></div>
+                <div class="form-group"><label class="form-label">Institución / Hospital</label><input type="text" id="workInstitution" class="form-input" placeholder="Hospital o centro de procedencia (clave para evitar conflictos de interés)"></div>
+                <div class="form-group"><label class="form-label">Modalidad</label><select id="workModality" class="form-select"><option value="investigacion">Investigación/Revisión</option><option value="caso_clinico">Caso Clínico/Experiencia</option></select></div>
+                <div class="form-group"><label class="form-label">Tipo de presentación</label><select id="workPresentationType" class="form-select"><option value="oral">Comunicación Oral</option><option value="poster">Póster</option></select></div>
+                <div class="form-group"><label class="form-label">Resumen</label><textarea id="workAbstract" class="form-textarea" placeholder="Resumen del trabajo..."></textarea></div>
+                <div class="form-group" style="margin-bottom:0;"><label class="form-label">Archivo (PDF, DOC, DOCX, ODT... máx. 25 MB)</label><input type="file" id="workFile" class="form-input" accept=".pdf,.doc,.docx,.odt,.ppt,.pptx,.rtf,.txt,.png,.jpg,.jpeg"></div>
+              </form>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-small" onclick="hideWorkForm()">Cancelar</button>
+              <button type="button" class="btn btn-success btn-small" id="workFormSubmitBtn" onclick="doSaveWork()">Guardar</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="assignFormContainer" class="modal-backdrop hidden" onclick="if(event.target===this) hideAssignForm()">
+          <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="assignModalTitle">
+            <div class="modal-header">
+              <h4 id="assignModalTitle">Asignar evaluadoras</h4>
+              <button type="button" class="modal-close" aria-label="Cerrar" onclick="hideAssignForm()">✕</button>
+            </div>
+            <div class="modal-body">
+              <div id="assignWorkInfo" class="assign-work-banner"></div>
+              <div class="assign-quick-actions">
+                <span id="assignSelectedCount" style="font-size:0.875rem;font-weight:600;color:var(--text-secondary);"></span>
+                <div style="display:flex;gap:0.5rem;">
+                  <button type="button" class="btn btn-outline btn-small" style="padding:0.35rem 0.7rem;font-size:0.8rem;" onclick="toggleAllAssignCheckboxes(true)">Seleccionar todas</button>
+                  <button type="button" class="btn btn-secondary btn-small" style="padding:0.35rem 0.7rem;font-size:0.8rem;" onclick="toggleAllAssignCheckboxes(false)">Quitar todas</button>
+                </div>
+              </div>
+              <form id="assignForm">
+                <div id="assignCheckboxes"></div>
+              </form>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-small" onclick="hideAssignForm()">Cancelar</button>
+              <button type="button" class="btn btn-success btn-small" id="assignFormBtn" onclick="doSaveAssignments()">Guardar asignaciones</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-container" style="margin-top:1rem;">
           <table>
-            <thead><tr><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Estado</th><th>Evaluaciones</th><th>Acciones</th></tr></thead>
-            <tbody>${sortedWorks.map(work => {
-              const p2 = DB.phase2Reviews.filter(r => r.workId === work.id && !r.isDraft).length;
-              const ac = DB.assignments.filter(a => a.workId === work.id).length;
-              const safeId = escapeHtml(work.id);
-              return `<tr>
-                <td>${escapeHtml(work.code)}</td>
-                <td>${escapeHtml(work.title)}${work.filePath ? `<br><button type="button" class="btn btn-outline btn-small" style="margin-top:0.35rem;padding:0.25rem 0.6rem;font-size:0.75rem;" onclick="downloadWorkFile('${safeId}')">⬇ Descargar</button>` : ''}</td>
-                <td>${escapeHtml(work.authors || '')}</td><td>${escapeHtml(work.institution || '')}</td>
-                <td>${getModalityText(work.modality)}</td><td>${getPresentationTypeText(work.presentationType)}</td>
-                <td>${getStatusBadge(work.status)}</td><td>${p2} / ${ac}</td>
-                <td>
-                  <button class="btn btn-small" onclick="showEditWorkForm('${safeId}')">Editar</button>
-                  <button class="btn btn-secondary btn-small" onclick="showAssignForm('${safeId}')">Asignar</button>
-                  <button class="btn btn-danger btn-small" onclick="deleteWork('${safeId}')">Eliminar</button>
-                </td>
-              </tr>`;
-            }).join('')}</tbody>
+            <thead><tr><th>Código</th><th>Título</th><th>Autor/a</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Estado</th><th>Evaluaciones</th><th>Acciones</th></tr></thead>
+            <tbody id="adminWorksTableBody">${renderAdminWorksRows(filteredWorks)}</tbody>
           </table>
         </div>
       </div>`;
     }
 
     function renderUsersManagement() {
-      const users = DB.users;
+      const users = [...DB.users].sort((a, b) => {
+        if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
+        return a.username.localeCompare(b.username, undefined, { numeric: true, sensitivity: 'base' });
+      });
       const activeAdmins = users.filter(u => u.role === 'admin' && u.active);
       return `<div class="card">
-        <h3 style="margin-bottom:1rem;">Gestión de Usuarios</h3>
-        <button class="btn btn-primary" onclick="showCreateUserForm()" style="margin-bottom:1.5rem;">+ Nuevo usuario</button>
-        <div id="userFormContainer" class="hidden" style="background:var(--bg);padding:1.5rem;border-radius:8px;margin-bottom:1.5rem;">
-          <h4 id="userFormTitle" style="margin-bottom:1rem;">Nuevo usuario</h4>
-          <div id="userFormError" style="display:none;background:#fee2e2;color:#991b1b;border-left:4px solid #ef4444;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1rem;"></div>
-          <form id="userForm">
-            <input type="hidden" id="userId">
-            <div class="form-group"><label class="form-label">Nombre completo</label><input type="text" id="userFullName" class="form-input" placeholder="Dr./Dra. Nombre Apellidos"></div>
-            <div class="form-group"><label class="form-label">Usuario</label><input type="text" id="userUsername" class="form-input" placeholder="evaluadora1"></div>
-            <div class="form-group" id="passwordGroup"><label class="form-label" id="passwordLabel">Contraseña</label><input type="text" id="userPassword" class="form-input" placeholder="Contraseña inicial"><small style="color:var(--text-secondary);">Mínimo 8 caracteres. El usuario deberá cambiarla en su primer acceso.</small></div>
-            <div class="form-group"><label class="form-label">Rol</label><select id="userRole" class="form-select"><option value="evaluador" selected>Evaluador</option><option value="admin">Administrador</option></select></div>
-            <div style="display:flex;gap:1rem;">
-              <button type="button" class="btn btn-secondary" onclick="hideUserForm()" style="flex:1;">Cancelar</button>
-              <button type="button" class="btn btn-success" id="userFormSubmitBtn" onclick="doSaveUser()" style="flex:1;">Guardar</button>
-            </div>
-          </form>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
+          <h3 style="margin:0;">Gestión de Usuarios</h3>
+          <button class="btn btn-primary btn-small" onclick="showCreateUserForm()">+ Nuevo usuario</button>
         </div>
+
+        <div id="userFormContainer" class="modal-backdrop hidden" onclick="if(event.target===this) hideUserForm()">
+          <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="userFormTitle">
+            <div class="modal-header">
+              <h4 id="userFormTitle">Nuevo usuario</h4>
+              <button type="button" class="modal-close" aria-label="Cerrar" onclick="hideUserForm()">✕</button>
+            </div>
+            <div class="modal-body">
+              <div id="userFormError" style="display:none;background:#fee2e2;color:#991b1b;border-left:4px solid #ef4444;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1rem;"></div>
+              <form id="userForm">
+                <input type="hidden" id="userId">
+                <div class="form-group"><label class="form-label">Nombre completo</label><input type="text" id="userFullName" class="form-input" placeholder="Nombre y apellidos"></div>
+                <div class="form-group"><label class="form-label">Usuario</label><input type="text" id="userUsername" class="form-input" placeholder="evaluadora1"></div>
+                <div class="form-group" id="passwordGroup"><label class="form-label" id="passwordLabel">Contraseña</label><input type="text" id="userPassword" class="form-input" placeholder="Contraseña inicial"><small style="color:var(--text-secondary);">Mínimo 8 caracteres. El usuario deberá cambiarla en su primer acceso.</small></div>
+                <div class="form-group" style="margin-bottom:0;"><label class="form-label">Rol</label><select id="userRole" class="form-select"><option value="evaluador" selected>Evaluador</option><option value="admin">Administrador</option></select></div>
+              </form>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-small" onclick="hideUserForm()">Cancelar</button>
+              <button type="button" class="btn btn-success btn-small" id="userFormSubmitBtn" onclick="doSaveUser()">Guardar</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="credentialsModal" class="modal-backdrop hidden" onclick="if(event.target===this) hideCredentialsModal()">
+          <div class="modal-dialog" style="max-width:500px;" role="dialog" aria-modal="true" aria-labelledby="credModalTitle">
+            <div class="modal-header">
+              <h4 id="credModalTitle">Acceso listo para compartir</h4>
+              <button type="button" class="modal-close" aria-label="Cerrar" onclick="hideCredentialsModal()">✕</button>
+            </div>
+            <div class="modal-body">
+              <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:0.85rem;">Copia este mensaje y envíaselo a la evaluadora por WhatsApp o correo. Al entrar le pedirá crear su propia contraseña.</p>
+              <div id="credModalText" class="cred-box"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-small" onclick="hideCredentialsModal()">Cerrar</button>
+              <button type="button" class="btn btn-primary btn-small" onclick="copyCredentialsText()">📋 Copiar acceso</button>
+            </div>
+          </div>
+        </div>
+
         <div class="table-container">
           <table>
             <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Acceso</th><th>Activo</th><th>Cambiar pwd</th><th>Asignados</th><th>Acciones</th></tr></thead>
@@ -695,11 +884,13 @@
                 <td>${user.forcePasswordChange ? 'Sí' : 'No'}</td>
                 <td>${ac}</td>
                 <td>
-                  <button class="btn btn-small" onclick="showEditUserForm('${safeId}')">Editar</button>
-                  <button class="btn btn-secondary btn-small" onclick="assignUserToAllWorks('${safeId}')">Asignar a todos</button>
-                  <button class="btn btn-secondary btn-small" onclick="resetPassword('${safeId}')">Reset pwd</button>
-                  <button class="btn btn-warning btn-small" onclick="toggleActive('${safeId}')" ${onlyAdmin ? 'disabled' : ''}>${user.active ? 'Desactivar' : 'Activar'}</button>
-                  <button class="btn btn-danger btn-small" onclick="deleteUser('${safeId}')" ${ac > 0 || hasReviews || onlyAdmin ? 'disabled' : ''}>Eliminar</button>
+                  <div style="display:flex;flex-wrap:wrap;gap:0.35rem;">
+                    <button class="btn btn-small" onclick="showEditUserForm('${safeId}')">Editar</button>
+                    <button class="btn btn-secondary btn-small" onclick="assignUserToAllWorks('${safeId}')">Asignar a todos</button>
+                    <button class="btn btn-secondary btn-small" onclick="resetPassword('${safeId}')">Reset pwd</button>
+                    <button class="btn btn-warning btn-small" onclick="toggleActive('${safeId}')" ${onlyAdmin ? 'disabled' : ''}>${user.active ? 'Desactivar' : 'Activar'}</button>
+                    <button class="btn btn-danger btn-small" onclick="deleteUser('${safeId}')" ${ac > 0 || hasReviews || onlyAdmin ? 'disabled' : ''}>Eliminar</button>
+                  </div>
                 </td>
               </tr>`;
             }).join('')}</tbody>
@@ -709,22 +900,37 @@
     }
 
     function renderPendingByEvaluator() {
-      const evaluators = DB.users.filter(u => u.role === 'evaluador' && u.active);
+      const evaluators = DB.users
+        .filter(u => u.role === 'evaluador' && u.active)
+        .sort((a, b) => a.username.localeCompare(b.username, undefined, { numeric: true, sensitivity: 'base' }));
       return `<div class="card">
-        <h3 style="margin-bottom:1rem;">Evaluaciones pendientes por evaluadora</h3>
-        ${evaluators.map(ev => {
+        <h3 style="margin-bottom:1rem;">Evaluaciones pendientes por evaluadora (Fase 2 y Fase 3)</h3>
+        ${evaluators.length === 0 ? '<p style="color:var(--text-secondary);">No hay evaluadoras activas.</p>' : evaluators.map(ev => {
           const assigned = DB.assignments.filter(a => a.evaluatorId === ev.id).map(a => a.workId);
-          const pendingWorks = assigned.filter(workId => {
+          const pendingF2 = assigned.filter(workId => {
             const p2 = DB.phase2Reviews.find(r => r.workId === workId && r.evaluatorId === ev.id && !r.isDraft);
             return !p2;
-          }).map(workId => DB.works.find(w => w.id === workId)).filter(Boolean);
-          const doneCount = assigned.length - pendingWorks.length;
+          }).map(workId => DB.works.find(w => w.id === workId)).filter(Boolean)
+            .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
+
+          const pendingF3 = assigned.filter(workId => {
+            const p3 = DB.phase3Reviews.find(r => r.workId === workId && r.evaluatorId === ev.id && !r.isDraft);
+            return !p3;
+          }).map(workId => DB.works.find(w => w.id === workId)).filter(Boolean)
+            .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }));
+
+          const doneF2 = assigned.length - pendingF2.length;
+          const doneF3 = assigned.length - pendingF3.length;
           return `<div style="padding:1rem 0;border-bottom:1px solid var(--border);">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
               <div><strong>${escapeHtml(ev.fullName)}</strong> <span style="color:var(--text-secondary);font-size:0.875rem;">(${escapeHtml(ev.username)})</span></div>
-              <span class="badge ${pendingWorks.length === 0 ? 'badge-completed' : 'badge-pending'}">${doneCount} / ${assigned.length} completadas</span>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <span class="badge ${pendingF2.length === 0 ? 'badge-completed' : 'badge-pending'}">Fase 2: ${doneF2} / ${assigned.length}</span>
+                <span class="badge ${pendingF3.length === 0 ? 'badge-completed' : 'badge-in-progress'}">Fase 3: ${doneF3} / ${assigned.length}</span>
+              </div>
             </div>
-            ${pendingWorks.length > 0 ? `<div style="margin-top:0.5rem;font-size:0.875rem;color:var(--text-secondary);">Pendiente: ${pendingWorks.map(w => escapeHtml(w.code)).join(', ')}</div>` : ''}
+            ${pendingF2.length > 0 ? `<div style="margin-top:0.45rem;font-size:0.85rem;color:#92400e;"><strong>Pendiente Fase 2:</strong> ${pendingF2.map(w => escapeHtml(w.code)).join(', ')}</div>` : ''}
+            ${pendingF3.length > 0 ? `<div style="margin-top:0.25rem;font-size:0.85rem;color:var(--text-secondary);"><strong>Pendiente Fase 3:</strong> ${pendingF3.map(w => escapeHtml(w.code)).join(', ')}</div>` : ''}
           </div>`;
         }).join('')}
       </div>`;
@@ -750,7 +956,7 @@
           ${works.length === 0
             ? `<div class="alert alert-info"><div>No hay trabajos con evaluaciones completadas.</div></div>`
             : `<div class="table-container"><table>
-                <thead><tr><th>Pos</th><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Media C3</th><th>Fase 2</th><th>Fase 3</th><th>Final</th><th>Premio</th></tr></thead>
+                <thead><tr><th>Pos</th><th>Código</th><th>Título</th><th>Autor/a</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Media C3</th><th>Fase 2</th><th>Fase 3</th><th>Final</th><th>Premio</th></tr></thead>
                 <tbody>${works.map((w, i) => `<tr>
                   <td><strong>${i+1}</strong></td><td>${escapeHtml(w.code)}</td><td>${escapeHtml(w.title)}</td><td>${escapeHtml(w.authors||'')}</td><td>${escapeHtml(w.institution||'')}</td>
                   <td><span class="badge badge-in-progress">${getModalityText(w.modality)}</span></td>
@@ -1034,7 +1240,7 @@
       const inPhase3 = Boolean(p1 && p2 && !p2.isDraft && !State.editPhase2);
 
       const workBodyHtml = `
-        <div class="work-detail"><div class="work-detail-label">Autores</div><div>${escapeHtml(work.authors || '—')}</div></div>
+        <div class="work-detail"><div class="work-detail-label">Autor/a</div><div>${escapeHtml(work.authors || '—')}</div></div>
         <div class="work-detail"><div class="work-detail-label">Institución</div><div>${escapeHtml(work.institution || '—')}</div></div>
         <div class="work-detail"><div class="work-detail-label">Modalidad</div><div>${getModalityText(work.modality)}</div></div>
         <div class="work-detail"><div class="work-detail-label">Tipo de presentación</div><div>${getPresentationTypeText(work.presentationType)}</div></div>
@@ -1753,6 +1959,8 @@
       State.currentUser = null;
       State.currentView = 'login';
       State.selectedWork = null;
+      State.adminWorkSearch = '';
+      State.adminWorkFilter = 'all';
       State.evaluatorSearch = '';
       State.evaluatorPresentationFilter = 'all';
       State.evaluatorStatusFilter = 'all';
@@ -2142,6 +2350,39 @@
       doSaveUser();
     }
 
+    function showCredentialsModal(username, password, fullName) {
+      const modal = document.getElementById('credentialsModal');
+      const box = document.getElementById('credModalText');
+      if (!modal || !box) return;
+      const appUrl = window.location.origin + window.location.pathname;
+      const text = `Acceso ASELME - Evaluación Científica\nWeb: ${appUrl}\nNombre: ${fullName || username}\nUsuario: ${username}\nContraseña temporal: ${password}\n\n(Al iniciar sesión por primera vez te pedirá elegir tu propia contraseña definitiva.)`;
+      box.textContent = text;
+      modal.classList.remove('hidden');
+    }
+
+    function hideCredentialsModal() {
+      const modal = document.getElementById('credentialsModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function copyCredentialsText() {
+      const box = document.getElementById('credModalText');
+      if (!box) return;
+      try {
+        await navigator.clipboard.writeText(box.textContent);
+        showToast('✓ Acceso copiado al portapapeles.', 'success');
+      } catch (_) {
+        const range = document.createRange();
+        range.selectNodeContents(box);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.execCommand('copy');
+        sel.removeAllRanges();
+        showToast('✓ Acceso copiado al portapapeles.', 'success');
+      }
+    }
+
     async function doSaveUser() {
       const showErr = msg => {
         const el = document.getElementById('userFormError');
@@ -2163,23 +2404,29 @@
         if (!username) { showErr('El nombre de usuario es obligatorio.'); resetBtn(); return; }
         if (!/^[a-z0-9._-]{3,32}$/.test(username)) { showErr('El usuario debe tener entre 3 y 32 caracteres (minúsculas, números, . _ -).'); resetBtn(); return; }
 
+        let credsToShow = null;
         if (!userId) {
           if (!password) { showErr('La contraseña es obligatoria para nuevos usuarios.'); resetBtn(); return; }
           if (password.length < MIN_PASSWORD_LENGTH) { showErr(`La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`); resetBtn(); return; }
 
           const res = await callAdminUsers({ action: 'create_user', username, fullName, password, role });
           DB.users.push(mapUser(res.user));
-          alert('Usuario creado correctamente: ' + username);
+          credsToShow = { username, password, fullName };
+          showToast('✓ Usuario creado: ' + username, 'success');
         } else {
           if (password && password.length < MIN_PASSWORD_LENGTH) { showErr(`La nueva contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`); resetBtn(); return; }
           const res = await callAdminUsers({ action: 'update_user', userId, fullName, role, password: password || undefined });
           const idx = DB.users.findIndex(u => u.id === userId);
           if (idx !== -1) DB.users[idx] = mapUser(res.user);
-          alert('Usuario actualizado correctamente.');
+          if (password) credsToShow = { username, password, fullName };
+          showToast('✓ Usuario actualizado correctamente.', 'success');
         }
 
+        const scrollY = window.scrollY;
         hideUserForm();
         render();
+        window.scrollTo(0, scrollY);
+        if (credsToShow) showCredentialsModal(credsToShow.username, credsToShow.password, credsToShow.fullName);
       } catch (e) {
         console.error('doSaveUser error:', e);
         showErr('Error: ' + (e.message || e));
@@ -2192,8 +2439,10 @@
       try {
         await callAdminUsers({ action: 'delete_user', userId });
         DB.users = DB.users.filter(u => u.id !== userId);
-        alert('Usuario eliminado.');
+        const scrollY = window.scrollY;
+        showToast('✓ Usuario eliminado.', 'success');
         render();
+        window.scrollTo(0, scrollY);
       } catch (e) {
         alert('Error: ' + e.message);
       }
@@ -2212,8 +2461,11 @@
         const res = await callAdminUsers({ action: 'reset_password', userId, password: newPwd });
         const idx = DB.users.findIndex(u => u.id === userId);
         if (idx !== -1) DB.users[idx] = mapUser(res.user);
-        alert('Contraseña restablecida. El usuario deberá cambiarla en su próximo acceso.');
+        const scrollY = window.scrollY;
+        showToast('✓ Contraseña restablecida.', 'success');
         render();
+        window.scrollTo(0, scrollY);
+        showCredentialsModal(user.username, newPwd, user.fullName);
       } catch (e) {
         alert('Error: ' + e.message);
       }
@@ -2399,7 +2651,7 @@
             file_name: uploadedFileName
           });
           DB.works.push(newWork);
-          alert('Trabajo creado correctamente.');
+          showToast('✓ Trabajo creado correctamente.', 'success');
         } else {
           const work = DB.works.find(w => w.id === workId);
           if (!work) { showErr('Trabajo no encontrado.'); resetBtn(); return; }
@@ -2431,11 +2683,13 @@
             filePath: nextFilePath,
             fileName: nextFileName
           });
-          alert('Trabajo actualizado correctamente.');
+          showToast('✓ Trabajo actualizado correctamente.', 'success');
         }
 
+        const scrollY = window.scrollY;
         hideWorkForm();
         render();
+        window.scrollTo(0, scrollY);
       } catch (e) {
         console.error('doSaveWork error:', e);
         showErr('Error inesperado: ' + (e.message || e));
@@ -2443,20 +2697,70 @@
       }
     }
 
+    function updateAssignSelectedCount() {
+      const countEl = document.getElementById('assignSelectedCount');
+      if (!countEl) return;
+      const total = document.querySelectorAll('#assignCheckboxes input[name="evaluator"]').length;
+      const checked = document.querySelectorAll('#assignCheckboxes input[name="evaluator"]:checked').length;
+      countEl.textContent = `${checked} de ${total} evaluadoras seleccionadas`;
+    }
+
+    function toggleAllAssignCheckboxes(checked) {
+      document.querySelectorAll('#assignCheckboxes input[name="evaluator"]').forEach(cb => { cb.checked = checked; });
+      updateAssignSelectedCount();
+    }
+
     function showAssignForm(workId) {
+      const work = DB.works.find(w => w.id === workId);
       const container = document.getElementById('assignFormContainer');
-      container.classList.remove('hidden');
+      if (!container || !work) return;
+      hideWorkForm();
+
+      const infoEl = document.getElementById('assignWorkInfo');
+      if (infoEl) {
+        infoEl.innerHTML = `
+          <div style="font-size:0.8rem;font-weight:700;color:var(--primary);">${escapeHtml(work.code)} · ${getPresentationTypeText(work.presentationType)}</div>
+          <div style="font-weight:700;color:var(--text);margin-top:0.15rem;">${escapeHtml(work.title)}</div>
+          <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:0.25rem;">Autor/a: ${escapeHtml(work.authors || '—')}</div>
+          <div class="assign-inst-alert">
+            <strong>🏥 Institución:</strong> ${escapeHtml(work.institution || 'No indicada')}<br>
+            <span>Recuerda no asignar evaluadoras que pertenezcan a este mismo centro.</span>
+          </div>`;
+      }
+
       const checkboxes = document.getElementById('assignCheckboxes');
       checkboxes.innerHTML = '';
       const assignedIds = DB.assignments.filter(a => a.workId === workId).map(a => a.evaluatorId);
-      DB.users.filter(u => u.role === 'evaluador' && u.active).forEach(ev => {
-        checkboxes.insertAdjacentHTML('beforeend', `<label class="radio-label" style="border:1px solid var(--border);margin-bottom:0.5rem;"><input type="checkbox" name="evaluator" value="${escapeHtml(ev.id)}" ${assignedIds.includes(ev.id) ? 'checked' : ''}>${escapeHtml(ev.username)} - ${escapeHtml(ev.fullName)}</label>`);
-      });
+      const activeEvaluators = DB.users
+        .filter(u => u.role === 'evaluador' && u.active)
+        .sort((a, b) => a.username.localeCompare(b.username, undefined, { numeric: true, sensitivity: 'base' }));
+
+      if (activeEvaluators.length === 0) {
+        checkboxes.innerHTML = '<p style="color:var(--text-secondary);">No hay evaluadoras activas creadas todavía.</p>';
+      } else {
+        activeEvaluators.forEach(ev => {
+          checkboxes.insertAdjacentHTML('beforeend', `
+            <label class="assign-checkbox-item">
+              <input type="checkbox" name="evaluator" value="${escapeHtml(ev.id)}" ${assignedIds.includes(ev.id) ? 'checked' : ''} onchange="updateAssignSelectedCount()">
+              <div>
+                <div style="font-weight:600;color:var(--text);">${escapeHtml(ev.fullName)}</div>
+                <div style="font-size:0.8rem;color:var(--text-secondary);">${escapeHtml(ev.username)}</div>
+              </div>
+            </label>`);
+        });
+      }
+
       container.dataset.workId = workId;
-      hideWorkForm();
+      container.classList.remove('hidden');
+      const btn = document.getElementById('assignFormBtn');
+      if (btn) { btn.disabled = false; btn.textContent = 'Guardar asignaciones'; }
+      updateAssignSelectedCount();
     }
 
-    function hideAssignForm() { const c = document.getElementById('assignFormContainer'); if (c) { c.classList.add('hidden'); c.dataset.workId = ''; } }
+    function hideAssignForm() {
+      const c = document.getElementById('assignFormContainer');
+      if (c) { c.classList.add('hidden'); c.dataset.workId = ''; }
+    }
 
     function saveAssignments(event) {
       if (event) event.preventDefault();
@@ -2469,7 +2773,7 @@
       try {
         const container = document.getElementById('assignFormContainer');
         const workId = container.dataset.workId;
-        if (!workId) { alert('Error: no hay trabajo seleccionado.'); if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; } return; }
+        if (!workId) { alert('Error: no hay trabajo seleccionado.'); if (btn) { btn.disabled = false; btn.textContent = 'Guardar asignaciones'; } return; }
         const selected = Array.from(document.querySelectorAll('#assignCheckboxes input[name="evaluator"]:checked')).map(i => i.value);
         const { error: delErr } = await supabaseClient.from('assignments').delete().eq('work_id', workId);
         if (delErr) throw delErr;
@@ -2478,13 +2782,15 @@
           await sbUpsert('assignments', { id: a.id, work_id: a.workId, evaluator_id: a.evaluatorId });
         }
         DB.assignments = DB.assignments.filter(a => a.workId !== workId).concat(newAssigns);
+        const scrollY = window.scrollY;
         hideAssignForm();
-        alert('Asignaciones actualizadas correctamente.');
+        showToast(`✓ Asignaciones guardadas (${selected.length} evaluadoras).`, 'success');
         render();
+        window.scrollTo(0, scrollY);
       } catch (e) {
         console.error('doSaveAssignments error:', e);
         alert('Error inesperado: ' + (e.message || e));
-        if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Guardar asignaciones'; }
       }
     }
 
@@ -2499,7 +2805,7 @@
       else if (State.filters.status === 'not-eligible') works = works.filter(w => !w.scores.eligibleForAward);
       works.sort((a, b) => parseFloat(b.scores.finalScore) - parseFloat(a.scores.finalScore));
 
-      const headers = ['Pos','Código','Título','Autores','Institución','Modalidad','Tipo','Media C3','Fase 2','Fase 3','Puntuación Final','Elegible Premio'];
+      const headers = ['Pos','Código','Título','Autor/a','Institución','Modalidad','Tipo','Media C3','Fase 2','Fase 3','Puntuación Final','Elegible Premio'];
       const rows = works.map((w, i) => [
         i + 1,
         w.code,
@@ -2564,7 +2870,7 @@
         <h1>ASELME - Listado de Trabajos</h1>
         <div class="fecha">Generado el ${new Date().toLocaleDateString('es-ES', { year:'numeric', month:'long', day:'numeric' })} a las ${new Date().toLocaleTimeString('es-ES')}</div>
         <table>
-          <thead><tr><th>Código</th><th>Título</th><th>Autores</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Evaluadoras asignadas</th><th>Evaluaciones</th></tr></thead>
+          <thead><tr><th>Código</th><th>Título</th><th>Autor/a</th><th>Institución</th><th>Modalidad</th><th>Tipo</th><th>Evaluadoras asignadas</th><th>Evaluaciones</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
         <div class="footer">ASELME - Sistema de Evaluación Científica</div>
@@ -2650,7 +2956,7 @@
         <div class="code">${escapeHtml(work.code)}</div>
         <h1>${escapeHtml(work.title)}</h1>
         <hr>
-        <div class="label">Autores</div>
+        <div class="label">Autor/a</div>
         <div class="value">${escapeHtml(work.authors || '—')}</div>
         <div class="label">Institución</div>
         <div class="value">${escapeHtml(work.institution || '—')}</div>
@@ -2710,9 +3016,12 @@
       handleLogin, doLogin, logout, changePassword, doChangePassword,
       saveUser, doSaveUser, deleteUser, resetPassword, toggleActive, assignUserToAllWorks,
       showCreateUserForm, hideUserForm, showEditUserForm,
+      showCredentialsModal, hideCredentialsModal, copyCredentialsText,
       saveWork, doSaveWork, deleteWork, downloadWorkFile,
       showCreateWorkForm, hideWorkForm, showEditWorkForm,
+      onAdminWorkSearch, setAdminWorkFilter,
       showAssignForm, hideAssignForm, saveAssignments, doSaveAssignments,
+      toggleAllAssignCheckboxes, updateAssignSelectedCount,
       selectWork, backToWorksList,
       onEvaluatorSearchInput, setEvaluatorPresentationFilter, setEvaluatorStatusFilter, clearEvaluatorFilters,
       savePhase1, doSavePhase1, savePhase2, doSavePhase2, savePhase3, doSavePhase3,
